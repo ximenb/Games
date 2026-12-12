@@ -66,15 +66,18 @@ a.home{color:#2d7cf6;font-weight:800}
  <div class="card">
   <h1>Tankgevecht</h1>
   
-  <div class="legend">
+  <details style="margin:0 auto 12px;max-width:440px;text-align:left"><summary style="cursor:pointer;font-weight:800;font-size:17px;text-align:center;min-height:36px">Uitleg: muren, rivieren, dino's en wapens</summary>
+  <div class="legend" style="margin-top:8px">
    <div class="sw" style="background:#b5523b"></div><div><b>Stenen muur:</b> kun je kapotschieten</div>
    <div class="sw" style="background:#8b939e"></div><div><b>Stalen muur:</b> kogels stuiteren ertegen</div>
-   <div class="sw" style="background:#3a8fd8"></div><div><b>Water:</b> tanks kunnen er niet door, kogels wel</div>
-   <div class="sw" style="background:#3f8a33"></div><div><b>Struiken:</b> verstop je, dan zien ze je niet</div>
+   <div class="sw" style="background:#3a8fd8"></div><div><b>Meer:</b> diep, daar kun je niet door. <b>Rivier:</b> wel, maar langzaam (of over de brug)</div>
+   <div class="sw" style="background:#e3cb8c"></div><div><b>Zandheuvel:</b> daar rijd je langzamer</div>
+   <div class="sw" style="background:#3f8a33"></div><div><b>Struiken:</b> verstop je erin, of rij ze plat</div>
+   <div style="font-size:24px;text-align:center">🦖</div><div><b>Dino's:</b> ze happen naar iedereen. Schiet ze voor punten!</div>
    <div style="font-size:24px;text-align:center">🚀</div><div><b>Wapens:</b> kanon, minigun (ingedrukt houden) en raket (grote ontploffing, even opladen)</div>
    <div style="font-size:24px;text-align:center">📦</div><div><b>Kisten:</b> rij ertegenaan voor een supersterk wapen (schiet met KANON)</div>
    <div style="font-size:24px;text-align:center">🛡</div><div><b>Power-ups:</b> schild, 3 kogels, extra hartje, turbo</div>
-  </div>
+  </div></details>
   <p class="small" style="margin:0 0 6px">Tegen wie speel je?</p>
   <div class="row"><button class="opt sel" data-mode="cpu">Tegen de computer</button><button class="opt" data-mode="coop">Samen tegen de computer</button><button class="opt" data-mode="duel">Tegen elkaar</button></div>
   <p class="small" id="modeInfo"></p>
@@ -136,6 +139,17 @@ function genLevel(lv){
    else cells.push([c,rw],[c,rw+1],[c+1,rw+1]);
    cells.forEach(([x,y])=>set(x,y,mat));
   }
+  // rivier (5) met bruggen (6)
+  if(r()<.8){const cells=[];
+   if(r()<.6){let rw=3+Math.floor(r()*5);const wide=r()<.5;
+    for(let c=0;c<11;c++){cells.push([c,rw]);if(wide)cells.push([c,rw+1]);if(c>0&&r()<.3){const n2=Math.max(2,Math.min(8,rw+(r()<.5?-1:1)));if(n2!==rw){rw=n2;cells.push([c,rw]);if(wide)cells.push([c,rw+1])}}}
+    cells.forEach(([x,y])=>set(x,y,5));const bc=2+Math.floor(r()*7);cells.filter(q=>q[0]===bc).forEach(([x,y])=>set(x,y,6))}
+   else{let c=2+Math.floor(r()*6);
+    for(let rw=0;rw<ROWS;rw++){cells.push([c,rw]);if(rw>0&&r()<.3){const n2=Math.max(1,Math.min(8,c+(r()<.5?-1:1)));if(n2!==c){c=n2;cells.push([c,rw])}}}
+    cells.forEach(([x,y])=>set(x,y,5));for(const br of[2+Math.floor(r()*3),7+Math.floor(r()*3)])cells.filter(q=>q[1]===br).forEach(([x,y])=>set(x,y,6))}}
+  // zandheuvels (7)
+  for(let k=0,nh=1+Math.floor(r()*3);k<nh;k++){const c=Math.floor(r()*10),rw=1+Math.floor(r()*(ROWS-2));
+   for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1]])if(c+a>=0&&g[idx(c+a,rw+b)]===0&&r()<.85)set(c+a,rw+b,7)}
   for(let k=0;k<3;k++){const c=Math.floor(r()*10),rw=Math.floor(r()*(ROWS-1));
    for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]])if(g[idx(c+a,rw+b)]===0)set(c+a,rw+b,4)}
   // vrije plekken bij de start
@@ -291,7 +305,7 @@ function hud(){if(mode==='coop'){$('lvl').textContent=level;$('h1').textContent=
 function computeFlow(){dist.fill(1e9);for(const pl of PL)if(!pl.dead)dist[tileOfPos(pl.x,pl.y)]=0;const done=new Array(COLS*ROWS).fill(false);
  for(;;){let b=-1,bd=1e9;for(let i=0;i<dist.length;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];b=i}if(b<0)break;done[b]=true;
   const c=b%COLS,r=(b-c)/COLS;for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr;if(nc<0||nr<0||nc>=COLS||nr>=ROWS)continue;
-   const j=idx(nc,nr),v=grid[j];if(v===2||v===3)continue;const cost=v===1?5:1;if(bd+cost<dist[j])dist[j]=bd+cost}}}
+   const j=idx(nc,nr),v=grid[j];if(v===2||v===3)continue;const cost=v===1?5:(v===5||v===7)?2:1;if(bd+cost<dist[j])dist[j]=bd+cost}}}
 function clearLine(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/14);for(let i=1;i<n;i++){const v=tileAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n);if(v===1||v===2)return false}return true}
 const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 function turnTo(t,want,dt){const d=angDiff(t.a,want),m=t.ty.rot*dt;t.a+=Math.abs(d)<m?d:Math.sign(d)*m;return Math.abs(angDiff(t.a,want))}
@@ -305,14 +319,21 @@ function collideWalls(t){
    if(d<t.r){if(d<.01){t.y-=1;continue}t.x+=dx/d*(t.r-d);t.y+=dy/d*(t.r-d)}}
   t.x=Math.max(t.r,Math.min(W-t.r,t.x));t.y=Math.max(t.r,Math.min(H-t.r,t.y))}
 }
-function collideTanks(){const all=[...PL,...enemies].filter(t=>t&&!t.dead);
+function collideTanks(){const all=[...PL,...enemies,...dinos].filter(t=>t&&!t.dead);
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;
   if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}}
 
-function moveTank(t,fw,dt){const sp=t.ty.spd*(t.pw&&t.pw.turbo>0?1.5:1)*fw;
+let bushHp={};
+function surface(t,dt,moved){const i=tileOfPos(t.x,t.y),v=grid[i];
+ if(v===5&&moved>.5&&Math.random()<.5)parts.push({x:t.x+(Math.random()-.5)*t.r*2,y:t.y+(Math.random()-.5)*t.r*2,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,life:.4,max:.4,r:3+Math.random()*4,col:'#d8f3ff'});
+ if(v===7&&moved>.5&&Math.random()<.35)parts.push({x:t.x-Math.cos(t.a)*t.r,y:t.y-Math.sin(t.a)*t.r,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,life:.6,max:.6,r:4+Math.random()*6,col:'rgba(226,201,138,.8)'});
+ if(v===4&&moved>.3){bushHp[i]=(bushHp[i]??.5)-dt;if(Math.random()<.4)parts.push({x:t.x,y:t.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.5,max:.5,r:3,col:'#3f8a33'});
+  if(bushHp[i]<=0){grid[i]=0;const c=i%COLS,r=(i-c)/COLS;debris((c+.5)*T,(r+.5)*T,'#4fa041',26);debris((c+.5)*T,(r+.5)*T,'#2f6f26',14);marks.push({x:(c+.5)*T,y:(r+.5)*T,a:Math.random()*3,s:1,life:20,flat:true});nz(.3,1500,.35,'bandpass');nz(.2,400,.3,'lowpass')}}}
+function slowAt(x,y){const v=tileAt(x,y);return v===5?.55:v===7?.7:1}
+function moveTank(t,fw,dt){const sp=t.ty.spd*(t.pw&&t.pw.turbo>0?1.5:1)*fw*slowAt(t.x,t.y);
  const ox=t.x,oy=t.y;t.x+=Math.cos(t.a)*sp*dt;t.y+=Math.sin(t.a)*sp*dt;collideWalls(t);
- const moved=Math.hypot(t.x-ox,t.y-oy);t.tread+=moved*(fw<0?-1:1);t.trailD+=moved;
- if(t.trailD>9){t.trailD=0;marks.push({x:t.x,y:t.y,a:t.a,s:t.r/22,life:5});if(marks.length>700)marks.shift()}}
+ const moved=Math.hypot(t.x-ox,t.y-oy);t.tread+=moved*(fw<0?-1:1);t.trailD+=moved;surface(t,dt,moved);
+ if(t.trailD>9&&tileAt(t.x,t.y)!==5){t.trailD=0;marks.push({x:t.x,y:t.y,a:t.a,s:t.r/22,life:5});if(marks.length>700)marks.shift()}}
 
 function fire(t){const ty=t.ty,isP=!!t.team,angs=(isP&&t.pw.drie>0)||ty.triple?[-.2,0,.2]:[0];
  for(const da of angs){const a=t.a+da,L=t.r+8;
@@ -332,14 +353,15 @@ function blast(x,y,team){megaBoom();shake=Math.max(shake,20);
  for(let k=0;k<160;k++){const a=Math.random()*7,v=80+Math.random()*560;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*1.2,max:1.7,r:4+Math.random()*12,col:['#fff3b0','#ffd23f','#ff7a1a','#e63946','#555','#333'][k%6]})}
  marks.push({x,y,a:0,s:2,life:14,scorch:true});
  for(const e of enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<95+e.r)hitEnemy(e,3);
+ for(const d of dinos)if(!d.dead&&Math.hypot(d.x-x,d.y-y)<95+d.r)hitDino(d,3,team);
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=idx(c,r);if(grid[i]===1&&Math.hypot((c+.5)*T-x,(r+.5)*T-y)<100){grid[i]=0;debris((c+.5)*T,(r+.5)*T,'#9a4530',16);flowT=0}}
  for(const pl of PL)if(!pl.dead&&foe(pl.team,team)&&Math.hypot(pl.x-x,pl.y-y)<95+pl.r)hitPlayer(pl,2);
  for(const b of bullets)if(foe(b.team,team)&&b.kind!=='rock'&&Math.hypot(b.x-x,b.y-y)<110)b.life=0}
 // ================= WAPENKISTEN =================
-let crates=[],crateT=3,mines=[],holes=[],strikes=[],planes=[],bolts=[],beams=[],rings=[];
-function resetFx(){crates=[];crateT=3;mines=[];holes=[];strikes=[];planes=[];bolts=[];beams=[];rings=[]}
-function targets(team){return[...(team!=='e'?enemies:[]),...PL.filter(pl=>foe(pl.team,team))].filter(t=>!t.dead)}
-function damage(t,d,team){if(t.dead)return;if(t.team)hitPlayer(t,d>=1?Math.min(2,Math.max(1,Math.round(d*.7))):d);else hitEnemy(t,d)}
+let dinos=[],dinoT=3,crates=[],crateT=3,mines=[],holes=[],strikes=[],planes=[],bolts=[],beams=[],rings=[];
+function resetFx(){dinos=[];dinoT=3;bushHp={};crates=[];crateT=3;mines=[];holes=[];strikes=[];planes=[];bolts=[];beams=[];rings=[]}
+function targets(team){return[...(team!=='e'?enemies:[]),...PL.filter(pl=>foe(pl.team,team)),...(team!=='dino'?dinos:[])].filter(t=>!t.dead)}
+function damage(t,d,team){if(t.dead)return;if(t.dino){hitDino(t,d,team);return}if(t.team)hitPlayer(t,d>=1?Math.min(2,Math.max(1,Math.round(d*.7))):d);else hitEnemy(t,d)}
 function breakBricks(x,y,r){for(let rr_=0;rr_<ROWS;rr_++)for(let c=0;c<COLS;c++){const i=idx(c,rr_);if(grid[i]===1&&Math.hypot((c+.5)*T-x,(rr_+.5)*T-y)<r){grid[i]=0;debris((c+.5)*T,(rr_+.5)*T,'#9a4530',12);flowT=0}}}
 const FWC=['#ff4fd8','#4fd8ff','#ffe14f','#7dff4f','#ff6a4f','#b04fff'];
 function boomAt(x,y,team,r,dmg,style){
@@ -397,7 +419,57 @@ function impact(b){if(b.done)return;b.done=true;b.life=0;
  else if(b.kind==='fw')boomAt(b.x,b.y,b.team,48,1.2,'fw');
  else if(b.kind==='cluster'){boomAt(b.x,b.y,b.team,40,1);for(let k=0;k<12;k++){const a=k/12*Math.PI*2;bullets.push({x:b.x,y:b.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,team:b.team,bounce:0,life:.6,r:4,dmg:1,kind:'shard'})}}
  else if(b.kind==='hole'){holes.push({x:b.x,y:b.y,t:3.2,team:b.team});tone(80,30,3,.5,'sawtooth');nz(3,200,.5,'lowpass',40)}}
-function updateFx(dt){
+// ================= DINO'S =================
+const DINOS={
+ raptor:{name:'Raptor',col:'#7bbf3a',dark:'#46731c',hp:3,spd:140,r:18,bite:1,cd:1,sc:.85,pts:150,see:300},
+ trice:{name:'Triceratops',col:'#d98a3a',dark:'#8a5520',hp:7,spd:95,r:27,bite:1,cd:1.3,sc:1.2,pts:300,see:240},
+ trex:{name:'T-rex',col:'#8f7448',dark:'#4f3d20',hp:12,spd:75,r:34,bite:2,cd:1.6,sc:1.6,pts:600,see:330}
+};
+function spawnDino(){const ks=Math.random()<.2?'trex':Math.random()<.5?'trice':'raptor',ty=DINOS[ks];
+ for(let k=0;k<60;k++){const c=Math.floor(Math.random()*COLS),r=Math.floor(Math.random()*ROWS),x=(c+.5)*T,y=(r+.5)*T;
+  if((grid[idx(c,r)]===0||grid[idx(c,r)]===7)&&PL.every(pl=>Math.hypot(pl.x-x,pl.y-y)>260)){dinos.push({dino:true,type:ks,ty,x,y,a:Math.random()*7,r:ty.r,hp:ty.hp,maxHp:ty.hp,cd:0,flash:0,jaw:0,step:0,wt:0,wa:0,chase:false});
+   parts.push({x,y,vx:0,vy:0,life:.4,max:.4,r:40,col:'rgba(255,255,255,.6)'});return}}}
+function roar(big){tone(big?110:220,big?45:90,big?1.1:.6,.4,'sawtooth');nz(big?1.1:.6,big?500:900,.5,'bandpass',big?150:300)}
+function hitDino(d,dmg,team){if(d.dead)return;d.hp-=dmg;d.flash=.15;d.angry=3;
+ if(d.hp<=0){d.dead=true;roar(d.type==='trex');explode(d.x,d.y,d.type==='trex');debris(d.x,d.y,d.ty.col,30);if(team&&team!=='e'&&team!=='dino'){score+=d.ty.pts;showMsg(d.ty.name+' verslagen! +'+d.ty.pts,1500)}
+  if(Math.random()<.4)pickups.push({x:d.x,y:d.y,k:['schild','drie','hart','turbo'][Math.floor(Math.random()*4)],life:12});hud()}
+ else if(dmg>=1||Math.random()<.2)tone(400,200,.12,.2,'square')}
+function updateDinos(dt){
+ dinoT-=dt;const maxD=mode==='duel'?2:Math.min(3,1+Math.floor(level/2));
+ if(dinoT<=0){dinoT=12;if(dinos.length<maxD)spawnDino()}
+ for(const d of dinos){if(d.dead)continue;const ty=d.ty;d.cd-=dt;d.flash=Math.max(0,d.flash-dt);d.jaw=Math.max(0,d.jaw-dt);if(d.angry>0)d.angry-=dt;
+  let prey=null,pd=d.angry>0?ty.see*2:ty.see;for(const t of[...PL,...enemies])if(!t.dead){const q=Math.hypot(t.x-d.x,t.y-d.y);if(q<pd){pd=q;prey=t}}
+  let want,sp;
+  if(prey){if(!d.chase){d.chase=true;roar(d.type==='trex')}want=Math.atan2(prey.y-d.y,prey.x-d.x);sp=ty.spd;
+   if(pd<d.r+prey.r+10){sp=0;if(d.cd<=0&&Math.abs(angDiff(d.a,want))<.6){d.cd=ty.cd;d.jaw=.3;shake=Math.max(shake,6);nz(.15,700,.7,'bandpass');tone(180,60,.18,.45,'square');debris(prey.x,prey.y,'#fff',8);damage(prey,ty.bite,'dino')}}}
+  else{d.chase=false;d.wt-=dt;if(d.wt<=0){d.wt=1.5+Math.random()*2.5;d.wa=Math.random()*7}want=d.wa;sp=ty.spd*.35}
+  const df=angDiff(d.a,want),m=3.5*dt;d.a+=Math.abs(df)<m?df:Math.sign(df)*m;
+  if(Math.abs(df)>1.2)sp*=.3;
+  const ox=d.x,oy=d.y;sp*=slowAt(d.x,d.y);d.x+=Math.cos(d.a)*sp*dt;d.y+=Math.sin(d.a)*sp*dt;collideWalls(d);
+  const mv=Math.hypot(d.x-ox,d.y-oy);d.step+=mv;if(!prey&&mv<sp*dt*.3)d.wt=0;surface(d,dt,mv)}
+ dinos=dinos.filter(d=>!d.dead)}
+function drawDino(d){const ty=d.ty,fl=d.flash>0,body=fl?'#fff':ty.col,dark=fl?'#fff':ty.dark,sw=Math.sin(d.step*.12);
+ ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.a);ctx.scale(ty.sc,ty.sc);
+ ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(3,5,30,16,0,0,7);ctx.fill();
+ // poten
+ ctx.fillStyle=dark;for(const[px,py,ph]of[[8,-12,0],[8,12,Math.PI],[-10,-12,Math.PI],[-10,12,0]]){const o=Math.sin(d.step*.25+ph)*5;ctx.beginPath();ctx.ellipse(px+o,py,6,4,0,0,7);ctx.fill()}
+ // staart
+ ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-14,-8);ctx.quadraticCurveTo(-34,sw*8,-46,sw*14);ctx.quadraticCurveTo(-34,sw*8+3,-14,8);ctx.fill();
+ // lijf
+ ctx.beginPath();ctx.ellipse(0,0,22,13,0,0,7);ctx.fill();ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.stroke();
+ if(d.type==='raptor'){ctx.strokeStyle=dark;ctx.lineWidth=3;for(const k of[-8,0,8]){ctx.beginPath();ctx.moveTo(k,-11);ctx.lineTo(k+3,11);ctx.stroke()}}
+ if(d.type==='trice'){ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(18,0,7,19,0,0,7);ctx.fill()}
+ if(d.type==='trex'){ctx.fillStyle=dark;ctx.fillRect(12,-15,7,4);ctx.fillRect(12,11,7,4)}
+ // kop
+ const hx=d.type==='trex'?30:26,hl=d.type==='trex'?15:d.type==='raptor'?11:12,hw=d.type==='trex'?11:8,j=d.jaw>0?7:0;
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(hx,-j*.4,hl,hw,0,0,7);ctx.fill();ctx.strokeStyle=dark;ctx.stroke();
+ if(j){ctx.beginPath();ctx.ellipse(hx,j*.6,hl,hw*.7,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(hx-2+k*4,-j*.4+hw*.5);ctx.lineTo(hx+k*4,-j*.4+hw*.5+4);ctx.lineTo(hx+2+k*4,-j*.4+hw*.5);ctx.fill()}}
+ if(d.type==='trice'){ctx.fillStyle='#f4ecd8';for(const[a,b]of[[hx+hl,0],[hx+2,-hw],[hx+2,hw]]){ctx.beginPath();ctx.moveTo(a-3,b-3);ctx.lineTo(a+10,b*1.3);ctx.lineTo(a-3,b+3);ctx.fill()}}
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+2,-hw*.6-j*.4,3,0,7);ctx.arc(hx+2,hw*.6-j*.4,3,0,7);ctx.fill();
+ ctx.fillStyle=d.chase?'#d00':'#111';ctx.beginPath();ctx.arc(hx+3,-hw*.6-j*.4,1.6,0,7);ctx.arc(hx+3,hw*.6-j*.4,1.6,0,7);ctx.fill();
+ ctx.restore();
+ if(d.hp<d.maxHp){const w=d.r*1.6;ctx.fillStyle='#000a';ctx.fillRect(d.x-w/2,d.y-d.r-14,w,6);ctx.fillStyle='#7bbf3a';ctx.fillRect(d.x-w/2,d.y-d.r-14,w*d.hp/d.maxHp,6)}}
+function updateFx(dt){updateDinos(dt);
  // kisten
  crateT-=dt;if(crateT<=0){crateT=7;if(crates.length<(two()?3:2))for(let k=0;k<40;k++){const c=Math.floor(Math.random()*COLS),r=Math.floor(Math.random()*ROWS),x=(c+.5)*T,y=(r+.5)*T;
   if(grid[idx(c,r)]===0&&PL.every(pl=>Math.hypot(pl.x-x,pl.y-y)>140)&&crates.every(q=>Math.hypot(q.x-x,q.y-y)>120)){crates.push({x,y,k:WKEYS[Math.floor(Math.random()*WKEYS.length)],t:0});break}}}
@@ -570,6 +642,16 @@ function drawTile(c,r,v){const x=c*T,y=r*T;
   for(const[a,b]of[[10,10],[T-10,10],[10,T-10],[T-10,T-10]]){ctx.beginPath();ctx.arc(x+a,y+b,3.5,0,7);ctx.fill()}}
  else if(v===3){ctx.fillStyle='#3a8fd8';ctx.fillRect(x,y,T,T);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2.5;
   for(let k=0;k<3;k++){const yy=y+12+k*18,ph=clock*2+c+r+k;ctx.beginPath();ctx.moveTo(x+6,yy+Math.sin(ph)*3);ctx.quadraticCurveTo(x+T/2,yy-6+Math.sin(ph+1)*3,x+T-6,yy+Math.sin(ph+2)*3);ctx.stroke()}}}
+function drawHill(c,r,pass){const x=(c+.5)*T,y=(r+.5)*T;
+ if(pass===0){ctx.fillStyle='#c4a566';ctx.beginPath();ctx.arc(x+3,y+5,T*.78,0,7);ctx.fill()}
+ else if(pass===1){ctx.fillStyle='#dcc285';ctx.beginPath();ctx.arc(x,y,T*.74,0,7);ctx.fill()}
+ else{ctx.fillStyle='rgba(245,228,175,.8)';ctx.beginPath();ctx.ellipse(x-8,y-9,T*.38,T*.26,-.5,0,7);ctx.fill()}}
+function drawRiver(c,r,v){const x=c*T,y=r*T;ctx.fillStyle='#5fb4e0';ctx.fillRect(x,y,T,T);
+ ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;for(let k=0;k<2;k++){const yy=y+18+k*24,ph=clock*3+c*1.3+r+k;ctx.beginPath();ctx.moveTo(x+8,yy+Math.sin(ph)*2);ctx.lineTo(x+T-8,yy+Math.sin(ph+1.5)*2);ctx.stroke()}
+ if(v===6){const vert=[[0,-1],[0,1]].some(([a,b])=>{const cc=c+a,rr2=r+b;return rr2>=0&&rr2<ROWS&&(grid[idx(cc,rr2)]===5||grid[idx(cc,rr2)]===6)}),hor=[[-1,0],[1,0]].some(([a,b])=>{const cc=c+a;return cc>=0&&cc<COLS&&(grid[idx(cc,r)]===5||grid[idx(cc,r)]===6)});
+  ctx.save();ctx.translate(x+T/2,y+T/2);if(vert&&!hor)ctx.rotate(Math.PI/2);
+  ctx.fillStyle='#a8743c';ctx.fillRect(-T/2,-T/2+4,T,T-8);ctx.strokeStyle='#6b4520';ctx.lineWidth=2;for(let k=-T/2+8;k<T/2;k+=10){ctx.beginPath();ctx.moveTo(k,-T/2+4);ctx.lineTo(k,T/2-4);ctx.stroke()}
+  ctx.fillStyle='#5a3a18';ctx.fillRect(-T/2,-T/2+2,T,5);ctx.fillRect(-T/2,T/2-7,T,5);ctx.restore()}}
 function drawBush(c,r,alpha){const x=c*T,y=r*T;ctx.globalAlpha=alpha;
  for(const[a,b,s,col]of[[18,20,20,'#2f6f26'],[42,18,19,'#3f8a33'],[20,42,19,'#3f8a33'],[44,44,21,'#2f6f26'],[30,30,18,'#4fa041']]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x+a,y+b,s,0,7);ctx.fill()}
  ctx.globalAlpha=1}
@@ -593,11 +675,14 @@ function draw(){
  ctx.setTransform(dpr*sc,0,0,dpr*sc,dpr*(ox+sx),dpr*(oy+sy));
  ctx.fillStyle='#c9b27c';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;for(let c=1;c<COLS;c++){ctx.beginPath();ctx.moveTo(c*T,0);ctx.lineTo(c*T,H);ctx.stroke()}for(let r=1;r<ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*T);ctx.lineTo(W,r*T);ctx.stroke()}
+ for(let pass=0;pass<3;pass++)for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(grid[idx(c,r)]===7)drawHill(c,r,pass)}
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const v=grid[idx(c,r)];if(v===5||v===6)drawRiver(c,r,v)}
  // sporen
- for(const m of marks){const al=Math.min(1,m.life/2);ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.scale(m.s,m.s);
+ for(const m of marks){if(m.flat){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.globalAlpha=Math.min(1,m.life/3)*.7;ctx.fillStyle='#6b8a3a';
+  for(const[a,b,q]of[[-12,-8,10],[10,-6,9],[-4,10,11],[14,10,7]]){ctx.beginPath();ctx.ellipse(a,b,q,q*.45,a,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.restore();continue}const al=Math.min(1,m.life/2);ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.scale(m.s,m.s);
   if(m.scorch){ctx.fillStyle=`rgba(40,30,20,${.35*al})`;ctx.beginPath();ctx.arc(0,0,30,0,7);ctx.fill()}
   else{ctx.fillStyle=`rgba(90,70,40,${.28*al})`;ctx.fillRect(-3,-22,6,10);ctx.fillRect(-3,12,6,10)}ctx.restore()}
- for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const v=grid[idx(c,r)];if(v&&v!==4)drawTile(c,r,v)}
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const v=grid[idx(c,r)];if(v&&v!==4&&v<5)drawTile(c,r,v)}
  // spawn-plekken
  for(const s of SPAWNS){ctx.strokeStyle='rgba(230,57,70,.35)';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(s[0],s[1],26,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const s of spawning){const k=1-s.t;ctx.strokeStyle=`rgba(255,80,80,${s.t})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(s.x,s.y,10+k*30,0,7);ctx.stroke();
@@ -606,6 +691,7 @@ function draw(){
   ctx.fillStyle='#1d1f24';ctx.beginPath();ctx.arc(p.x,p.y+bob,19,0,7);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=4;ctx.stroke();
   ctx.fillStyle=col;ctx.font='800 20px "Baloo 2",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ic,p.x,p.y+bob+1)}
  drawGroundFx();
+ for(const d of dinos)drawDino(d);
  for(const e of enemies)drawTank(e);
  for(const P of PL){if(P.dead)continue;if(!(P.inv>0&&Math.floor(clock*12)%2))drawTank(P);
   if(P.pw.schild>0){ctx.strokeStyle=`rgba(95,211,255,${.5+.3*Math.sin(clock*8)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+10,0,7);ctx.stroke()}}

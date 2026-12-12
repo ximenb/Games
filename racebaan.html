@@ -14,14 +14,15 @@
 html,body{margin:0;height:100%;background:var(--grass);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:'Baloo 2',system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bar{position:fixed;top:0;left:0;right:0;height:64px;z-index:5;background:#1d1f24;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding:0 10px;gap:8px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-#bot{position:fixed;bottom:0;left:0;right:0;height:184px;z-index:5;background:#1d1f24;display:flex;flex-direction:column;justify-content:center;gap:10px;align-items:flex-start;padding:0 14px;box-shadow:0 -4px 0 rgba(0,0,0,.25)}
+#bot{position:fixed;bottom:0;left:0;right:0;height:184px;z-index:5;background:#1d1f24;display:flex;justify-content:space-between;align-items:center;padding:0 14px;box-shadow:0 -4px 0 rgba(0,0,0,.25)}
 #hud,#tools{display:flex;gap:8px;align-items:center}
 #hud div{background:#33363d;padding:2px 12px;border-radius:10px;font-size:18px;font-weight:800;white-space:nowrap}
 #hud b{color:var(--acc)}
 .pad{display:flex;gap:10px}
 .pad button{width:78px;height:78px;border-radius:22px;border:3px solid rgba(255,255,255,.7);background:#33363d;color:#fff;font:800 22px 'Baloo 2',system-ui;touch-action:none}
 .pad button.on{background:var(--acc);color:var(--ink)}
-#fire{background:#ff7a1a}.pad button.wp{width:118px;height:72px;font-size:17px;line-height:1.05}#blow{background:linear-gradient(to top,#2bb3c0 var(--f,100%),#33363d var(--f,100%))}#gas{background:#2a9d5a}#rem{background:#c4303c}
+.ctl{display:flex;flex-direction:column;gap:10px}.ctl.r .pad{justify-content:flex-end}.who{align-self:center;font-weight:800;font-size:16px;padding:0 6px}
+.pad button.fire{background:#ff7a1a}.pad button.wp{width:118px;height:72px;font-size:17px;line-height:1.05}.pad button.blow{background:linear-gradient(to top,#2bb3c0 var(--f,100%),#33363d var(--f,100%))}.pad button.gas{background:#2a9d5a}.pad button.rem{background:#c4303c}.pad button.on{background:var(--acc)!important;color:var(--ink)}
 .hide{display:none!important}
 .ov{position:fixed;inset:64px 0 184px 0;display:grid;place-items:center;background:rgba(15,30,15,.55);padding:16px}
 .card{background:#fff;color:var(--ink);border-radius:26px;padding:26px 30px;max-width:520px;width:100%;text-align:center;box-shadow:0 12px 0 #2d5e22}
@@ -40,6 +41,8 @@ td{padding:3px 12px;text-align:left}
 #tools span{min-width:84px;text-align:center;font-size:15px;font-weight:800;line-height:1.1}
 #snd{width:auto!important;padding:0 10px;font-size:15px!important}
 #msg{position:fixed;z-index:6;top:72px;left:50%;transform:translateX(-50%);background:var(--ink);padding:6px 14px;border-radius:12px;font-size:16px;max-width:90vw;text-align:center}
+
+.ov{overflow-y:auto}.ov .card{margin:auto;padding:16px 24px}.card h1{font-size:40px}.card p{margin:3px 0 8px}.row{margin-bottom:8px}.opt{min-height:46px}.go{min-height:56px}
 </style>
 </head>
 <body>
@@ -51,8 +54,14 @@ td{padding:3px 12px;text-align:left}
  <div id="tools2" style="display:flex;gap:8px;align-items:center" class="tl"><button id="stLess" aria-label="Langzamer sturen">−</button><span>Sturen <b id="stv">100%</b></span><button id="stMore" aria-label="Sneller sturen">+</button><button id="snd">Geluid aan</button></div>
 </div>
 <div id="bot">
- <div id="padW" class="pad"><button id="fire" class="wp">MINI<br>GUN</button><button id="blow" class="wp">BLAD<br>BLAZER</button></div>
- <div id="padD" class="pad"><button id="left">◀</button><button id="right">▶</button><button id="rem" style="margin-left:16px">REM</button><button id="gas">GAS</button></div>
+ <div class="ctl" id="ctl0">
+  <div class="pad"><button id="fire0" class="wp fire">MINI<br>GUN</button><button id="blow0" class="wp blow">BLAD<br>BLAZER</button><span class="who" id="who0"></span></div>
+  <div class="pad"><button id="left0">◀</button><button id="right0">▶</button><button id="rem0" class="rem" style="margin-left:16px">REM</button><button id="gas0" class="gas">GAS</button></div>
+ </div>
+ <div class="ctl r hide" id="ctl1">
+  <div class="pad"><button id="fire1" class="wp fire">MINI<br>GUN</button><button id="blow1" class="wp blow">BLAD<br>BLAZER</button><span class="who" id="who1"></span></div>
+  <div class="pad"><button id="left1">◀</button><button id="right1">▶</button><button id="rem1" class="rem" style="margin-left:16px">REM</button><button id="gas1" class="gas">GAS</button></div>
+ </div>
 </div>
 <div id="count" class="hide"></div>
 <div id="msg" class="hide"></div>
@@ -60,21 +69,28 @@ td{padding:3px 12px;text-align:left}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Racebaan</h1>
-  <p>Race 3 rondes tegen de computer.</p>
+  <p>Race 3 rondes. Wie is het snelst?</p>
+  <p class="small">Tegen wie speel je?</p>
+  <div class="row">
+   <button class="opt sel" data-vs="1">Tegen de computer</button>
+   <button class="opt" data-vs="2">Tegen elkaar</button>
+   <button class="opt" data-vs="team">Samen tegen de computer</button>
+  </div>
+  <p class="small hide" id="vsInfo"></p>
   <p class="small">Kies een baan</p>
   <div class="row">
    <button class="opt sel" data-map="asfalt">Asfalt</button>
    <button class="opt" data-map="offroad">Off-road</button>
   </div>
   <p class="small" id="mapInfo">Blijf op de weg: in het gras ga je langzaam!</p>
-  <p class="small">Hoe wil je sturen?</p>
+  <div id="steerBox"><p class="small">Hoe wil je sturen?</p>
   <div class="row">
    <button class="opt sel" data-m="knop">Knopjes</button>
    <button class="opt" data-m="draai">iPad draaien</button>
   </div>
-  <div id="flipRow" class="row hide"><button class="opt" id="flip">Draairichting omkeren</button></div>
+  <div id="flipRow" class="row hide"><button class="opt" id="flip">Draairichting omkeren</button></div></div>
   <button class="go" id="start">Start!</button>
-  <p class="small" style="margin-top:14px">Op de computer: pijltjestoetsen</p>
+  <p class="small" style="margin-top:14px" id="kbInfo">Op de computer: pijltjes, spatie = minigun, B = bladblazer</p>
  </div>
 </div>
 
@@ -223,30 +239,38 @@ function engineUpdate(c){if(!eng)return;const t=ac.currentTime,sp=c?Math.hypot(c
 let steerMul=1;try{const v=parseFloat(localStorage.getItem('racebaan-sturen'));if(v>=.5&&v<=2)steerMul=v}catch(_){}
 function showSt(){$('stv').textContent=Math.round(steerMul*100)+'%';try{localStorage.setItem('racebaan-sturen',steerMul)}catch(_){}}
 function chSt(d){steerMul=Math.round(Math.max(.5,Math.min(2,steerMul+d))*10)/10;showSt()}
-let cars=[],state='menu',t0=0,raceT=0,finished=[];
+let cars=[],state='menu',t0=0,raceT=0,finished=[],two=false,team=false;
 function makeCars(){
  cars=COLORS.map((col,i)=>{const back=8+Math.floor(i/2)*9,idx=(N-back)%N,side=(i%2?1:-1)*24,a=tang[idx];
   const x=pts[idx][0]-Math.sin(a)*side,y=pts[idx][1]+Math.cos(a)*side;
-  return{i,col,name:NAMES[i],x,y,a,vx:0,vy:0,idx,dist:-back,done:false,trail:[],bump:0,air:0,cd:0,dead:0,gunT:0,wind:0,blowT:0,blowCd:0,ai:i>0,skill:[0,.9,.94,.87][i],off:(rnd()-.5)*30,steer:0,gas:0,brake:0,time:0}});
+  const pl=i===0?0:(two&&i===1?1:-1);
+  return{i,col,pl,name:two?['Speler 1','Speler 2','Geel','Paars'][i]:NAMES[i],x,y,a,vx:0,vy:0,idx,dist:-back,done:false,trail:[],bump:0,air:0,cd:0,dead:0,gunT:0,wind:0,blowT:0,blowCd:0,ai:pl<0,skill:[0,.9,.94,.87][i],off:(rnd()-.5)*30,steer:0,gas:0,brake:0,time:0}});
  finished=[];bullets=[];parts=[];
 }
 
 // ---- invoer ----
 const key={};let mode='knop',flip=false,tiltSteer=0,tiltOk=false;
 let boostReq=false;
-addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault();if((e.key==='b'||e.key==='B')&&!e.repeat)blowReq=true;key[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault();if(!e.repeat){if(e.key==='b'||e.key==='B')inp[0].blowReq=true;if(two&&(e.key==='g'||e.key==='G'))inp[1].blowReq=true}key[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{key[e.key]=false});
-const btn={};
-let blowReq=false;$('blow').addEventListener('pointerdown',e=>{e.preventDefault();blowReq=true});
-for(const id of['left','right','gas','rem','fire']){const b=$(id);btn[id]=false;
+const inp=[{},{}];let blowReq=false;
+for(const n of[0,1]){$('blow'+n).addEventListener('pointerdown',e=>{e.preventDefault();inp[n].blowReq=true});
+for(const id of['left','right','gas','rem','fire']){const b=$(id+n),btn=inp[n];btn[id]=false;
  b.addEventListener('pointerdown',e=>{e.preventDefault();btn[id]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
  const up=()=>{btn[id]=false;b.classList.remove('on')};
- b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);}
+ b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);}}
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;
  document.querySelectorAll('[data-m]').forEach(o=>o.classList.toggle('sel',o===b));$('flipRow').classList.toggle('hide',mode!=='draai')}));
 const INFO={asfalt:'Blijf op de weg: in het gras ga je langzaam!',offroad:'Zandweg met steentjes. Naast de weg mag je ook rijden, dat is maar een beetje langzamer. Pas op voor de grote stenen!'};
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>{loadMap(b.dataset.map);makeCars();$('mapInfo').textContent=INFO[mapId];
  document.querySelectorAll('[data-map]').forEach(o=>o.classList.toggle('sel',o===b))}));
+document.querySelectorAll('[data-vs]').forEach(b=>b.addEventListener('click',()=>{two=b.dataset.vs!=='1';team=b.dataset.vs==='team';
+ $('vsInfo').textContent=team?'Speler 1 (rood, knoppen links) en speler 2 (blauw, knoppen rechts) zijn een team tegen 2 computerauto\'s. Jullie wapens doen elkaar geen pijn. Als een van jullie eerder finisht dan de computer, wint het team!':'Speler 1 (rood) gebruikt de knoppen links, speler 2 (blauw) de knoppen rechts. Er rijden ook 2 computerauto\'s mee.';
+ document.querySelectorAll('[data-vs]').forEach(o=>o.classList.toggle('sel',o===b));
+ $('vsInfo').classList.toggle('hide',!two);$('steerBox').classList.toggle('hide',two);$('ctl1').classList.toggle('hide',!two);
+ $('who0').textContent=two?'Speler 1':'';$('who1').textContent=two?'Speler 2':'';$('who0').style.color='#e63946';$('who1').style.color='#3a86ff';
+ $('kbInfo').textContent=two?'Op de computer: speler 1 pijltjes + spatie + B, speler 2 WASD + F + G':'Op de computer: pijltjes, spatie = minigun, B = bladblazer';
+ makeCars()}));
 $('flip').addEventListener('click',()=>{flip=!flip;$('flip').classList.toggle('sel',flip)});
 
 function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;tiltOk=true;
@@ -261,23 +285,24 @@ async function startTilt(){
 let msgT;function showMsg(t,ms){$('msg').textContent=t;$('msg').classList.remove('hide');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.add('hide'),ms)}
 
 let bullets=[],parts=[];
-function shoot(c,dt){c.gunT-=dt;if(!(key[' ']||btn.fire)||c.gunT>0)return;c.gunT=.07;
+function firing(c){return!!(inp[c.pl].fire||(c.pl===0?key[' ']:(key.f||key.F)))}
+function shoot(c,dt){c.gunT-=dt;if(!firing(c)||c.gunT>0)return;c.gunT=.07;
  const a=c.a+(rnd()-.5)*.07,v=950;
  bullets.push({x:c.x+Math.cos(c.a)*20,y:c.y+Math.sin(c.a)*20,vx:Math.cos(a)*v+c.vx,vy:Math.sin(a)*v+c.vy,life:.55,from:c})}
 function explode(c){c.dead=2;c.vx=c.vy=0;boom();
  parts.push({x:c.x,y:c.y,vx:0,vy:0,life:.25,max:.25,r:45,col:'#fff3b0'});for(let k=0;k<70;k++){const a=rnd()*7,v=60+rnd()*380;parts.push({x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+rnd()*.8,max:1.3,r:4+rnd()*9,col:['#ffd23f','#ff7a1a','#e63946','#555'][k%4]})}}
 const BR=400,BA=70*Math.PI/180;
 function blower(c,dt){if(c.blowCd>0)c.blowCd-=dt;
- if(blowReq){blowReq=false;if(c.blowCd<=0){c.blowT=.7;c.blowCd=3;windSnd()}}
+ if(inp[c.pl].blowReq){inp[c.pl].blowReq=false;if(c.blowCd<=0){c.blowT=.7;c.blowCd=3;windSnd()}}
  if(!(c.blowT>0))return;c.blowT-=dt;
  for(let k=0;k<7;k++){const a=c.a+(rnd()*2-1)*BA,v=500+rnd()*300,leaf=rnd()<.45;
   parts.push({x:c.x+Math.cos(c.a)*16,y:c.y+Math.sin(c.a)*16,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.55,max:.55,r:leaf?3+rnd()*2:2,col:leaf?['#7fb347','#c98a2e','#a35b1e'][k%3]:'rgba(255,255,255,.8)'})}
- for(const o of cars){if(o===c||o.dead>0||o.done)continue;const dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy);if(d>BR||d<1)continue;
+ for(const o of cars){if(o===c||o.dead>0||o.done||(team&&!o.ai&&!c.ai))continue;const dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy);if(d>BR||d<1)continue;
   let da=Math.atan2(dy,dx)-c.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;if(Math.abs(da)>BA)continue;
   const f=3200*(1-d/BR)+600;o.vx+=dx/d*f*dt;o.vy+=dy/d*f*dt;const sp=Math.hypot(o.vx,o.vy);if(sp>1000){o.vx*=1000/sp;o.vy*=1000/sp}o.a+=(rnd()-.3)*7*dt;o.wind=.8}}
 function updWeapons(dt){
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  for(const c of cars){if(c===b.from||c.dead>0||c.done)continue;if(Math.hypot(c.x-b.x,c.y-b.y)<15){b.life=0;explode(c);break}}}
+  for(const c of cars){if(c===b.from||c.dead>0||c.done||(team&&!c.ai&&!b.from.ai))continue;if(Math.hypot(c.x-b.x,c.y-b.y)<15){b.life=0;explode(c);break}}}
  bullets=bullets.filter(b=>b.life>0&&b.x>0&&b.x<W&&b.y>0&&b.y<H);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2*dt;p.vy*=1-2*dt;p.life-=dt}
  parts=parts.filter(p=>p.life>0);
@@ -285,11 +310,14 @@ function updWeapons(dt){
   if(c.dead<=0){const i=c.idx;c.x=pts[i][0];c.y=pts[i][1];c.a=tang[i];c.vx=c.vy=0;c.bump=0}}}
 function playerInput(c){
  if(boostReq){boostReq=false;c.boostNow=true}
- let st=(key.ArrowRight||key.d?1:0)-(key.ArrowLeft||key.a?1:0)+(btn.right?1:0)-(btn.left?1:0);
- if(mode==='draai'&&tiltOk&&!st)st=tiltSteer;
+ const btn=inp[c.pl],k1=c.pl===0,wasd=!two||c.pl===1;
+ const kL=(k1&&key.ArrowLeft)||(wasd&&(key.a||key.A)),kR=(k1&&key.ArrowRight)||(wasd&&(key.d||key.D)),kU=(k1&&key.ArrowUp)||(wasd&&(key.w||key.W)),kD=(k1&&key.ArrowDown)||(wasd&&(key.s||key.S));
+ let st=(kR?1:0)-(kL?1:0)+(btn.right?1:0)-(btn.left?1:0);
+ const tilt=mode==='draai'&&tiltOk&&!two;
+ if(tilt&&!st)st=tiltSteer;
  c.steer=Math.max(-1,Math.min(1,st));
- c.gas=(key.ArrowUp||key.w||btn.gas)?1:0;c.brake=(key.ArrowDown||key.s||btn.rem)?1:0;
- if(mode==='draai'&&tiltOk&&!c.brake&&!btn.gas&&!key.ArrowUp)c.gas=1; // bij draaien geeft hij vanzelf gas
+ c.gas=(kU||btn.gas)?1:0;c.brake=(kD||btn.rem)?1:0;
+ if(tilt&&!c.brake&&!btn.gas&&!kU)c.gas=1; // bij draaien geeft hij vanzelf gas
 }
 function aiInput(c){
  const sp=Math.hypot(c.vx,c.vy),look=(c.idx+10+Math.floor(sp/30))%N,a=tang[look];
@@ -355,13 +383,16 @@ function drawCar(c){
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-12,-6,10,12);
  ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(-17,-1.5,34,3);
  ctx.restore();
- if(!c.ai){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(c.x,c.y-20);ctx.lineTo(c.x-7,c.y-31);ctx.lineTo(c.x+7,c.y-31);ctx.fill()}
+ if(!c.ai){ctx.fillStyle=two?c.col:'#fff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(c.x,c.y-20);ctx.lineTo(c.x-8,c.y-32);ctx.lineTo(c.x+8,c.y-32);ctx.closePath();ctx.fill();if(two){ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 13px system-ui';ctx.textAlign='center';ctx.fillText(String(c.pl+1),c.x,c.y-36)}}
 }
 function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=M.sideBg;ctx.fillRect(0,0,cv.width,cv.height);
  const me=cars[0],zoomIn=(state==='race'||state==='count')&&me;
- camZ+=((zoomIn?ZOOM:1)-camZ)*Math.min(1,frameDt*3);
- const k=(camZ-1)/(ZOOM-1),tx=me?me.x+me.vx*.3:W/2,ty=me?me.y+me.vy*.3:H/2;
+ const hs=cars.filter(c=>!c.ai);let zT=ZOOM,tx=W/2,ty=H/2;
+ if(hs.length){tx=0;ty=0;for(const c of hs){tx+=(c.x+c.vx*.3)/hs.length;ty+=(c.y+c.vy*.3)/hs.length}}
+ if(hs.length>1){const dx=Math.abs(hs[0].x-hs[1].x),dy=Math.abs(hs[0].y-hs[1].y);zT=Math.min(ZOOM,Math.max(1,Math.min(cv.width/(scale*(dx+340)),(cv.height-TOP-BOT)/(scale*(dy+260)))))}
+ camZ+=((zoomIn?zT:1)-camZ)*Math.min(1,frameDt*3);
+ const k=zoomIn?1:(camZ-1)/(ZOOM-1);
  const sc=scale*camZ,ah=cv.height-TOP-BOT,vw=cv.width/sc,vh=ah/sc;
  let cx=W/2+(tx-W/2)*k,cy=H/2+(ty-H/2)*k;
  cx=vw<W?Math.max(vw/2,Math.min(W-vw/2,cx)):W/2;cy=vh<H?Math.max(vh/2,Math.min(H-vh/2,cy)):H/2;
@@ -391,8 +422,8 @@ function render(){
 function order(){return[...cars].sort((a,b)=>(b.done?1e6-b.time*1000:b.dist)-(a.done?1e6-a.time*1000:a.dist))}
 function startRace(){
  makeCars();$('menu').classList.add('hide');$('end').classList.add('hide');
- audioStart();boostReq=false;blowReq=false;
- if(mode==='draai')startTilt();
+ audioStart();boostReq=false;inp[0].blowReq=inp[1].blowReq=false;
+ if(mode==='draai'&&!two)startTilt();
  state='count';t0=performance.now();raceT=0;
 }
 sndLabel();$('snd').addEventListener('click',()=>{sndOn=!sndOn;sndLabel();audioStart();try{localStorage.setItem('racebaan-snd',sndOn?'aan':'uit')}catch(_){}});
@@ -403,8 +434,13 @@ $('start').addEventListener('click',startRace);$('again').addEventListener('clic
 function finish(){
  state='end';
  const o=order(),me=o.findIndex(c=>!c.ai)+1;
+ if(team){const won=!o[0].ai;$('endTitle').textContent=won?'Team wint!':'Computer wint!';
+  $('endText').textContent=won?o[0].name+' was als eerste over de finish. Goed samengewerkt!':'De computer was sneller. Probeer het samen nog een keer!'}
+ else if(two){const w=o.find(c=>!c.ai);$('endTitle').textContent=w.name+' wint!';
+  $('endText').textContent=w.name+(w.pl===0?' (rood)':' (blauw)')+' was sneller dan '+(w.pl===0?'speler 2':'speler 1')+'.'+(me>1?' Maar een computerauto was nog sneller!':'')}
+ else{
  $('endTitle').textContent=me===1?'Gewonnen!':'Finish!';
- $('endText').textContent=me===1?'Jij bent als eerste over de finish!':'Je bent '+me+'e geworden. Probeer het nog een keer!';
+ $('endText').textContent=me===1?'Jij bent als eerste over de finish!':'Je bent '+me+'e geworden. Probeer het nog een keer!';}
  $('endTable').innerHTML=o.map((c,i)=>'<tr><td>'+(i+1)+'.</td><td style="color:'+c.col+';font-weight:800">'+c.name+'</td><td>'+(c.done?c.time.toFixed(1)+' s':'nog bezig')+'</td></tr>').join('');
  $('end').classList.remove('hide');
 }
@@ -422,14 +458,14 @@ function loop(now){
    step(c,dt);
    if(!c.done&&c.dist>=LAPS*N){c.done=true;c.time=raceT;finished.push(c)}}
   collide();updWeapons(dt);
-  const me=cars[0],o=order();
-  $('lap').textContent=Math.min(LAPS,Math.max(1,Math.floor(me.dist/N)+1))+'/'+LAPS;
-  $('pos').textContent=(o.indexOf(me)+1)+'/'+cars.length;
+  const o=order(),hs=cars.filter(c=>!c.ai),lp=c=>Math.min(LAPS,Math.max(1,Math.floor(c.dist/N)+1));
+  $('lap').textContent=hs.map(c=>lp(c)+'/'+LAPS).join(' · ');
+  $('pos').textContent=hs.map(c=>(o.indexOf(c)+1)+'/'+cars.length).join(' · ');
   $('time').textContent=raceT.toFixed(1);
-  $('blow').style.setProperty('--f',Math.round(100*(1-Math.max(0,me.blowCd)/3))+'%');
-  if(me.done||finished.length===cars.length)finish();
+  for(const c of hs)$('blow'+c.pl).style.setProperty('--f',Math.round(100*(1-Math.max(0,c.blowCd)/3))+'%');
+  if(hs.every(c=>c.done)||finished.length===cars.length)finish();
  }
- engineUpdate(cars[0]);gunSound(state==='race'&&cars[0]&&!cars[0].done&&!(cars[0].dead>0)&&!!(key[' ']||btn.fire));render();requestAnimationFrame(loop);
+ engineUpdate(cars[0]);gunSound(state==='race'&&cars.some(c=>!c.ai&&!c.done&&!(c.dead>0)&&firing(c)));render();requestAnimationFrame(loop);
 }
 makeCars();requestAnimationFrame(loop);
 }

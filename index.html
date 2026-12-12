@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spellen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Lukes spellen</title>
+<meta name="claude:search" content="A colourful game launcher for an iPad: big tiles, one per home-made browser game, tap a tile to start playing. Looks like an arcade hall at night with glowing cards. Also called a game menu, game hub or start screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14123a;--bg2:#221d5e;--ink:#fff;--soft:#c9c4ff;--hot:#ff4f7b;--sun:#ffd23f;--sea:#2ee6c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0%,#3a2fa0 0,transparent 55%),radial-gradient(circle at 100% 100%,#5c1f6e 0,transparent 50%),var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+header{padding:max(28px,env(safe-area-inset-top)) 20px 8px;max-width:1240px;margin:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font:44px/1.05 'Lilita One',system-ui,sans-serif;margin:0;letter-spacing:.5px;color:var(--sun);text-shadow:0 4px 0 #b3361f}
+header p{margin:0;color:var(--soft);font-weight:800;flex-basis:100%}
+main{max-width:1240px;margin:auto;padding:16px 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--bg2);border-radius:26px;overflow:hidden;box-shadow:0 8px 0 #0b0a24;transition:transform .12s}
+a.card:active{transform:translateY(5px);box-shadow:0 3px 0 #0b0a24}
+a.card:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.pic{aspect-ratio:16/10;display:block;width:100%}
+.txt{padding:14px 18px 18px;display:flex;align-items:center;gap:12px}
+.txt b{font:30px/1.05 'Lilita One',system-ui,sans-serif;flex:1}
+.txt span{display:block;font-size:15px;color:var(--soft);font-family:Nunito,sans-serif;font-weight:600;margin-top:4px}
+.play{flex:none;width:60px;height:60px;border-radius:50%;background:var(--hot);display:grid;place-items:center;box-shadow:0 4px 0 #a3203f}
+.soon{opacity:.45;pointer-events:none}
+.soon .play{background:#555}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 20px max(24px,env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lukes spellen</h1>
+  <p>Kies een spel en tik erop om te spelen!</p>
+</header>
+<main id="list"></main>
+<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.</footer>
+
+<script>
+{
+/* ===== SPELLEN-LIJST =====
+   Nieuw spel toevoegen = één regel erbij in deze lijst.
+   name  : naam op de tegel
+   info  : korte uitleg
+   path  : map van het spel op de eigen website (games/<naam>/)
+   art   : link naar de Claude-artifact versie
+   pic   : welk plaatje (zie PICS hieronder), of laat weg
+*/
+const GAMES = [
+  { name:'Racebaan', info:'Race tegen de computer. Met minigun en bladblazer!',
+    path:'racebaan.html', art:'https://claude.ai/artifact/Q8cFkzBXKRjt1HLysAUPst', pic:'race' },
+  { name:'Nog geheim…', info:'Het volgende spel komt hier', soon:true, pic:'mystery' }
+];
+
+const PICS = {
+  race:`<svg class="pic" viewBox="0 0 320 200" aria-hidden="true">
+    <rect width="320" height="200" fill="#3fae4a"/>
+    <path d="M0 150 Q60 120 120 160 T240 150 T320 170 V200 H0Z" fill="#e3c06a"/>
+    <rect x="40" y="30" width="240" height="140" rx="70" fill="none" stroke="#3b3b46" stroke-width="34"/>
+    <rect x="40" y="30" width="240" height="140" rx="70" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="10 10"/>
+    <path d="M150 13 v34" stroke="#fff" stroke-width="8" stroke-dasharray="4 4"/>
+    <g transform="translate(118 22)"><rect width="26" height="15" rx="4" fill="#ff4f7b"/><rect x="16" y="3" width="6" height="9" rx="2" fill="#9be7ff"/></g>
+    <g transform="translate(200 160) rotate(180)"><rect width="26" height="15" rx="4" fill="#ffd23f"/><rect x="16" y="3" width="6" height="9" rx="2" fill="#9be7ff"/></g>
+    <g transform="translate(272 86) rotate(90)"><rect width="26" height="15" rx="4" fill="#2ee6c9"/><rect x="16" y="3" width="6" height="9" rx="2" fill="#9be7ff"/></g>
+    <circle cx="160" cy="100" r="22" fill="#5fc4ff"/><circle cx="90" cy="95" r="9" fill="#7a6a58"/><circle cx="230" cy="105" r="7" fill="#7a6a58"/>
+  </svg>`,
+  mystery:`<svg class="pic" viewBox="0 0 320 200" aria-hidden="true">
+    <rect width="320" height="200" fill="#2b2670"/>
+    <text x="160" y="135" text-anchor="middle" font-size="110" font-family="Lilita One,sans-serif" fill="#4b43b0">?</text>
+  </svg>`
+};
+
+/* Op de eigen website: open de map. In Claude: open de artifact-link. */
+const onClaude = /claude\.(ai|site|com)|claudeusercontent/.test(location.hostname) || location.protocol==='blob:' || location.origin==='null';
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arrow = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg>';
+
+document.getElementById('list').innerHTML = GAMES.map(g=>{
+  const href = g.soon ? '#' : (onClaude ? (g.art||g.path) : (g.path||g.art));
+  return `<a class="card${g.soon?' soon':''}" href="${esc(href)}"${onClaude?' target="_blank" rel="noopener"':''}>
+    ${PICS[g.pic]||PICS.mystery}
+    <div class="txt"><b>${esc(g.name)}<span>${esc(g.info)}</span></b><div class="play">${arrow}</div></div>
+  </a>`;
+}).join('');
+}
+</script>
+</body>
+</html>

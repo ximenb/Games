@@ -44,6 +44,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .go.blue{background:#2d7cf6;box-shadow:0 6px 0 #1b4fa3}
 .go.green{background:#2a9d5a;box-shadow:0 6px 0 #1b6b3c}
 .small{font-size:15px!important;color:#555}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.opt{min-height:50px;padding:4px 20px;border-radius:16px;border:3px solid #1d1f24;background:#fff;font:800 19px 'Baloo 2',system-ui;color:#1d1f24;touch-action:manipulation}
+.opt.sel{background:#ffd23f}
 a.home{color:#2d7cf6;font-weight:800}
 #msg{position:fixed;z-index:6;top:76px;left:50%;transform:translateX(-50%);background:var(--ink);padding:6px 16px;border-radius:12px;font-size:20px;font-weight:800;max-width:90vw;text-align:center;pointer-events:none}
 .who{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
@@ -80,6 +83,7 @@ a.home{color:#2d7cf6;font-weight:800}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Parkour Avontuur</h1>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 2.2 · 13-12-2026</div>
   <p>Ren, spring en klim door het bos, het dorp, de lavagrot, de toren, de zee en de bergen. Praat met de mensen, doe opdrachten voor muntjes en koop coole spullen in de winkel. Kun jij de schatkist openen?</p>
   <details style="margin:0 auto 12px;max-width:470px;text-align:left"><summary style="cursor:pointer;font-weight:800;font-size:17px;text-align:center;min-height:36px">Uitleg: knoppen en wat je tegenkomt</summary>
   <div class="legend">
@@ -97,7 +101,11 @@ a.home{color:#2d7cf6;font-weight:800}
    <div>🐉</div><div><b>Eindbazen:</b> de Krabkoning en de IJsdraak. Spring op hun kop of schiet ze!</div>
    <div>👾</div><div><b>Monsters:</b> spring bovenop ze, of schiet ze weg met een wapen uit de winkel</div>
   </div></details>
+  <p class="small" style="margin:0 0 6px">Hoe moeilijk?</p>
+  <div class="row"><button class="opt" data-dif="easy">Easy</button><button class="opt" data-dif="medium">Medium</button><button class="opt" data-dif="hard">Hard</button></div>
+  <p class="small" id="difInfo"></p>
   <button class="go" id="start">Start!</button>
+  <div><button class="go" id="sbBtn" style="background:#ffd23f;color:#1d1f24;box-shadow:0 6px 0 #c99a00">🏆 Scorebord</button></div>
   <div><button class="go alt hide" id="reset">Helemaal opnieuw beginnen</button></div>
   <p class="small" id="keysInfo">Op de computer: pijltjes of A/D lopen, spatie springen, F schieten, E praten</p>
   <p class="small hide" id="homeRow"><a class="home" href="index.html">← Terug naar alle spellen</a></p>
@@ -106,6 +114,99 @@ a.home{color:#2d7cf6;font-weight:800}
 
 <div id="dlg" class="ov hide"><div class="card" id="dlgCard"></div></div>
 
+<script>
+// ===== Scorebord (wordt bewaard op dit apparaat) =====
+window.Scorebord=function(o){
+ if(!document.getElementById('sb-css')){const st=document.createElement('style');st.id='sb-css';st.textContent=`
+.sb-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,15,30,.7);padding:14px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.sb-hide{display:none!important}
+.sb-card{background:#fff;color:#1d1f24;border-radius:24px;padding:16px 20px 18px;max-width:560px;width:100%;margin:auto;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.35);font-family:'Baloo 2',system-ui,sans-serif}
+.sb-card h2{margin:0 0 6px;font-size:32px;line-height:1.1;color:#e8590c}
+.sb-tabs{display:flex;gap:8px;justify-content:center;margin:0 0 8px;flex-wrap:wrap}
+.sb-b{min-height:48px;padding:4px 18px;border-radius:16px;border:3px solid #1d1f24;background:#fff;color:#1d1f24;font:800 18px 'Baloo 2',system-ui,sans-serif;margin:4px;touch-action:manipulation}
+.sb-b.sel{background:#ffd23f}.sb-tabs.lv .sb-b{min-height:40px;font-size:16px;padding:2px 14px}.sb-tabs.lv .sb-b.sel{background:#2d7cf6;border-color:#2d7cf6;color:#fff}.sb-b.go{background:#2a9d5a;border-color:#2a9d5a;color:#fff;font-size:22px;min-height:56px;padding:4px 28px}
+.sb-b.gold{background:#ffd23f;border-color:#c99a00;font-size:20px}.sb-b.grey{background:#eceef2;border-color:#c5c9d2}
+.sb-list{text-align:left;margin:4px 0 8px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sb-row{display:grid;grid-template-columns:40px 1fr auto 34px;align-items:start;gap:2px 8px;padding:7px 6px;border-bottom:2px solid #eceef2}
+.sb-row.hi{background:#fff4c2;border-radius:12px}
+.sb-rk{font-weight:800;font-size:20px;color:#8a8f9c;text-align:center}.sb-rk.m{font-size:24px}
+.sb-nm{font-weight:800;font-size:20px;line-height:1.15;word-break:break-word}
+.sb-sc{font-weight:800;font-size:22px;color:#2d7cf6;text-align:right;white-space:nowrap}
+.sb-cm{grid-column:2/3;font-size:15px;color:#555;font-style:italic;line-height:1.25;word-break:break-word}
+.sb-ex{grid-column:3/4;font-size:13px;color:#8a8f9c;text-align:right;white-space:nowrap}
+.sb-x{grid-row:1/3;grid-column:4;width:32px;height:32px;border-radius:10px;border:0;background:#eceef2;color:#8a8f9c;font:800 15px system-ui;padding:0;touch-action:manipulation}
+.sb-x.ask{background:#e63946;color:#fff;width:auto;padding:0 6px;font-size:12px}
+.sb-empty{text-align:center;color:#8a8f9c;font-size:18px;padding:18px 0}
+.sb-note{font-size:14px;color:#666;margin:4px 0 6px;line-height:1.3}
+.sb-big{font-size:44px;font-weight:800;color:#2d7cf6;line-height:1.1}
+.sb-f{display:block;text-align:left;margin:8px 0 2px;font-weight:800;font-size:17px}
+.sb-in{width:100%;font:600 19px 'Baloo 2',system-ui,sans-serif;padding:8px 12px;border-radius:14px;border:3px solid #c5c9d2;background:#f7f8fa;color:#1d1f24;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.sb-in:focus{outline:none;border-color:#2d7cf6;background:#fff}
+textarea.sb-in{resize:none;height:64px}
+.sb-warn{color:#e63946;font-weight:800;font-size:15px;min-height:20px}`;document.head.appendChild(st)}
+ const ov=document.createElement('div');ov.className='sb-ov sb-hide';document.body.appendChild(ov);
+ // toetsen in het scorebord niet doorgeven aan het spel (anders schiet je tijdens het typen)
+ ['keydown','keyup','keypress'].forEach(t=>ov.addEventListener(t,e=>e.stopPropagation()));
+ const K=o.key,low=!!o.low,MAX=o.max||10;
+ // moeilijkheid: elke moeilijkheid heeft een eigen lijst (oude scores tellen als Medium)
+ const LV=o.levels||null,lvOf=e=>e.l||'medium';let level=LV?(o.level||'medium'):null;
+ const load=()=>{try{const a=JSON.parse(localStorage.getItem(K));return Array.isArray(a)?a:[]}catch(_){return[]}};
+ const put=a=>{try{localStorage.setItem(K,JSON.stringify(a))}catch(_){}};
+ const getName=i=>{try{return localStorage.getItem(K+'-naam'+i)||''}catch(_){return''}};
+ const setName=(i,n)=>{try{localStorage.setItem(K+'-naam'+i,n)}catch(_){}};
+ const cmp=(a,b)=>(low?a.v-b.v:b.v-a.v)||a.d-b.d;
+ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+ const btn=(txt,cls,fn)=>{const b=el('button','sb-b '+(cls||''),txt);b.type='button';b.onclick=fn;return b};
+ const day=d=>{const t=new Date(d);return t.getDate()+'-'+(t.getMonth()+1)};
+ let group=o.groups?Object.keys(o.groups)[0]:null,provider=null,onClose=null,savedN=0;
+ function close(){ov.classList.add('sb-hide');ov.innerHTML='';const f=onClose;onClose=null;if(f)f(savedN)}
+ function show(card){ov.innerHTML='';ov.appendChild(card);ov.classList.remove('sb-hide');ov.scrollTop=0}
+ function view(hi){
+  const card=el('div','sb-card');card.appendChild(el('h2','','🏆 Scorebord'+(o.title?' – '+o.title:'')));
+  if(o.groups){const t=el('div','sb-tabs');for(const g in o.groups){const b=btn(o.groups[g],g===group?'sel':'',()=>{group=g;view(hi)});t.appendChild(b)}card.appendChild(t)}
+  if(LV){const t=el('div','sb-tabs lv');for(const l in LV){t.appendChild(btn(LV[l],l===level?'sel':'',()=>{level=l;view(hi)}))}card.appendChild(t)}
+  if(o.note)card.appendChild(el('div','sb-note',typeof o.note==='function'?o.note(group):o.note));
+  const all=load().filter(e=>(!o.groups||e.g===group)&&(!LV||lvOf(e)===level)).sort(cmp),list=el('div','sb-list');
+  const shown=all.slice(0,MAX);const hiIdx=hi?all.findIndex(e=>e.id===hi):-1;if(hiIdx>=MAX)shown.push(all[hiIdx]);
+  if(!shown.length)list.appendChild(el('div','sb-empty','Nog niemand op het scorebord. Jij kunt de eerste zijn!'));
+  shown.forEach(e=>{const r=all.indexOf(e)+1,row=el('div','sb-row'+(e.id===hi?' hi':''));
+   row.appendChild(el('div','sb-rk'+(r<=3?' m':''),r<=3?['🥇','🥈','🥉'][r-1]:r+'.'));
+   row.appendChild(el('div','sb-nm',e.n));row.appendChild(el('div','sb-sc',o.fmt(e.v)));
+   const x=el('button','sb-x','✕');x.type='button';x.setAttribute('aria-label','Wissen');let ask=false,tm=0;
+   x.onclick=()=>{if(!ask){ask=true;x.textContent='Wissen?';x.classList.add('ask');tm=setTimeout(()=>{ask=false;x.textContent='✕';x.classList.remove('ask')},3000);return}
+    clearTimeout(tm);put(load().filter(z=>z.id!==e.id));view(hi)};
+   row.appendChild(x);
+   row.appendChild(el('div','sb-cm',e.c||''));row.appendChild(el('div','sb-ex',[e.x,day(e.d)].filter(Boolean).join(' · ')));
+   list.appendChild(row)});
+  card.appendChild(list);
+  if(provider)card.appendChild(btn('⭐ Zet mijn score erop','gold',()=>{const q=provider();if(q&&q.length)form(q,0,[])}));
+  card.appendChild(btn('Sluiten','go',close));
+  show(card)}
+ function form(q,i,ids){const it=q[i];if(it.g)group=it.g;if(LV&&it.l)level=it.l;
+  const card=el('div','sb-card');card.appendChild(el('h2','','🏆 Op het scorebord'));
+  if(it.label)card.appendChild(el('div','sb-note',it.label));
+  card.appendChild(el('div','sb-big',o.fmt(it.v)));
+  if(it.x||it.l)card.appendChild(el('div','sb-note',[it.x,it.g&&o.groups?o.groups[it.g]:'',LV&&it.l?LV[it.l]:''].filter(Boolean).join(' · ')));
+  const l1=el('label','sb-f','Jouw naam');const n=el('input','sb-in');n.maxLength=16;n.value=getName(it.slot||0);n.placeholder='Typ hier je naam';n.autocomplete='off';n.setAttribute('autocapitalize','words');
+  const l2=el('label','sb-f','Opmerking (mag leeg blijven)');const c=el('textarea','sb-in');c.maxLength=80;c.placeholder='Bijvoorbeeld: met één hartje over!';
+  const w=el('div','sb-warn');
+  card.append(l1,n,l2,c,w);
+  const next=id=>{const nid=id?ids.concat(id):ids;if(i+1<q.length)form(q,i+1,nid);else{savedN=nid.length;view(nid[nid.length-1])}};
+  card.appendChild(btn('Opslaan','go',()=>{const nm=n.value.trim();if(!nm){w.textContent='Vul eerst je naam in';n.focus();return}
+   const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:nm,c:c.value.trim(),v:it.v,x:it.x||'',g:it.g||null,l:LV?(it.l||level):undefined,d:Date.now()};
+   let a=load();a.push(e);
+   // per lijst de beste 50 bewaren
+   const keep=new Set();const kf=z=>z.g+'|'+(LV?lvOf(z):'');const gs=new Set(a.map(kf));gs.forEach(g=>a.filter(z=>kf(z)===g).sort(cmp).slice(0,50).forEach(z=>keep.add(z.id)));
+   put(a.filter(z=>keep.has(z.id)));setName(it.slot||0,nm);
+   n.blur();c.blur();next(e.id)}));
+  card.appendChild(btn('Overslaan','grey',()=>next(null)));
+  show(card)}
+ return{
+  open(g,prov,done,l){savedN=0;if(g)group=g;if(LV&&l)level=l;provider=prov||null;onClose=done||null;view(null)},
+  offer(q,done){savedN=0;provider=null;onClose=done||null;if(q&&q.length)form(q,0,[])},
+  isOpen:()=>!ov.classList.contains('sb-hide')}
+};
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -221,6 +322,13 @@ function fresh(){return{coins:0,got:{},keys:{},doors:{},owned:{},hat:'',shirt:'r
 let S=fresh();
 try{const s=JSON.parse(store.get('save')||'null');if(s&&typeof s==='object')S=Object.assign(fresh(),s)}catch(_){}
 let dirty=false,saveT=0;
+// ===== Moeilijkheid =====
+// mon = snelheid monsters, boss = hoeveel klappen een eindbaas kan hebben, inv = seconden onkwetsbaar na een klap,
+// fallFree = in lava/water/stekels vallen kost geen hartje, flagOut = alle hartjes op: terug naar de laatste vlag (anders naar het dorp)
+const DIF={easy:{mon:.7,boss:.6,inv:2.5,fallFree:true,flagOut:true,info:'Easy: monsters zijn langzamer en eindbazen sneller verslagen. In lava, water of stekels vallen kost geen hartje. Alle hartjes op? Dan begin je bij de laatste vlag.'},
+ medium:{mon:1,boss:1,inv:1.6,fallFree:false,flagOut:false,info:'Medium: zoals het altijd was. Alle hartjes op? Dan begin je weer in het dorp.'},
+ hard:{mon:1.35,boss:1.5,inv:1,fallFree:false,flagOut:false,info:'Hard: monsters zijn sneller, eindbazen kunnen veel meer klappen hebben en je bent na een klap maar heel kort veilig.'}};
+let dif='medium';{const v=store.get('moeilijk');if(DIF[v])dif=v}
 function save(){store.set('save',JSON.stringify(S));dirty=false}
 function applySave(){buildWorld();if(S.doors.red)openDoor(DOORR,true);if(S.doors.blue)openDoor(DOORB,true)}
 function openDoor(t,quiet){for(let i=0;i<map.length;i++)if(map[i]===t)map[i]=AIR;
@@ -292,14 +400,14 @@ const G=2200,JUMP=800,DJUMP=720,RUN=250,TRAMPV=1200;
 const P={inv:0,out:false,cd:0,x:0,y:0,w:26,h:50,vx:0,vy:0,face:1,ground:false,coyote:0,jbuf:0,air:0,wall:0,lock:0,dead:0,plat:null,walk:0,glide:false,jPrev:false,hist:[]};
 function flagPos(id){const f=FLAGS.find(f=>f.id===id)||FLAGS[1];return{x:(f.c+.5)*T+30,y:(f.s||30)*T}}
 function placeAt(id){const p=flagPos(id);P.x=p.x-P.w/2;P.y=p.y-P.h;P.vx=P.vy=0;P.dead=0;P.air=0;P.hist=[];camSnap=true}
-function die(kind){if(P.dead>0)return;P.dead=1;P.vx=0;P.vy=-300;S.hearts--;dirty=true;
+function die(kind,hit){if(P.dead>0)return;P.dead=1;P.vx=0;P.vy=-300;const free=DIF[dif].fallFree&&!hit;if(!free)S.hearts--;dirty=true;
  if(kind===LAVA)sfx.sizzle();else if(kind===WATER)sfx.splash();else sfx.hurt();
  for(let i=0;i<24;i++)spark(P.x+P.w/2,P.y+P.h/2,kind===LAVA?'#ff7a1a':kind===WATER?'#8fd3ff':'#ffd23f');
- if(S.hearts<=0){P.out=true;showMsg('Oei, alle hartjes op! Je begint weer in het dorp.',3500);return}
- showMsg((kind===LAVA?'Au, heet!':kind===WATER?'Plons!':'Au!')+' Een hartje kwijt. Terug naar de vlag.')}
-function hurt(from){if(P.inv>0||P.dead>0)return;S.hearts--;dirty=true;sfx.hurt();P.inv=1.6;P.vx=(P.x+P.w/2<from.x+from.w/2?-1:1)*320;P.vy=-420;P.lock=.25;
+ if(S.hearts<=0){P.out=true;showMsg('Oei, alle hartjes op! Je begint weer '+(DIF[dif].flagOut?'bij de vlag.':'in het dorp.'),3500);return}
+ showMsg((kind===LAVA?'Au, heet!':kind===WATER?'Plons!':'Au!')+(free?' Terug naar de vlag.':' Een hartje kwijt. Terug naar de vlag.'))}
+function hurt(from){if(P.inv>0||P.dead>0)return;S.hearts--;dirty=true;sfx.hurt();P.inv=DIF[dif].inv;P.vx=(P.x+P.w/2<from.x+from.w/2?-1:1)*320;P.vy=-420;P.lock=.25;
  for(let i=0;i<12;i++)spark(P.x+P.w/2,P.y+P.h/2,'#ff4f6b');
- if(S.hearts<=0){S.hearts=1;die(SPIKE)}else showMsg('Au! Een hartje kwijt.')}
+ if(S.hearts<=0){S.hearts=1;die(SPIKE,true)}else showMsg('Au! Een hartje kwijt.')}
 
 function moveX(dx){if(!dx)return;P.x+=dx;const top=Math.floor((P.y+2)/T),bot=Math.floor((P.y+P.h-2)/T);
  const c=dx>0?Math.floor((P.x+P.w)/T):Math.floor(P.x/T);
@@ -331,7 +439,7 @@ function hazards(){const l=Math.floor((P.x+5)/T),r=Math.floor((P.x+P.w-5)/T),t=M
  if(P.y>WH)die(WATER)}
 
 function updatePlayer(dt){
- if(P.dead>0){P.dead-=dt;P.vy+=G*dt*.6;P.y+=P.vy*dt*.3;if(P.dead<=0){if(P.out){P.out=false;S.hearts=S.maxH;S.spawn='dorp';race=null}placeAt(S.spawn)}return}
+ if(P.dead>0){P.dead-=dt;P.vy+=G*dt*.6;P.y+=P.vy*dt*.3;if(P.dead<=0){if(P.out){P.out=false;S.hearts=S.maxH;if(!DIF[dif].flagOut)S.spawn='dorp';race=null}placeAt(S.spawn)}return}
  if(P.inv>0)P.inv-=dt;
  const L=ctl.l(),R=ctl.r(),J=ctl.j(),jp=J&&!P.jPrev;P.jPrev=J;
  let dir=(R?1:0)-(L?1:0);
@@ -580,12 +688,12 @@ const ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function killMon(m){m.dead=12;m.hp=0;for(let i=0;i<16;i++)spark(m.x+m.w/2,m.y+m.h/2,m.kind==='slime'?'#5ad15a':m.kind==='bat'?'#7c5cbf':m.kind==='fish'||m.kind==='crab'?'#ff8c42':m.kind==='snow'||m.kind==='gull'?'#fff':m.kind==='fire'?'#ff922b':'#e8f4ff');
  nz(.25,1200,.3,'bandpass',300);tone(600,150,.25,.15,'square');S.coins+=2;dirty=true;floatTxt(m.x+m.w/2,m.y,'+2 🪙','#ffd23f');
  if(m.kind==='slime'){S.slimes++;if(Q('slime')===1&&S.slimes>=5)showMsg('5 slijmpjes verslagen! Ga terug naar Boswachter Bas.')}}
-function updMon(dt){for(const m of MON){
+function updMon(dt){const MS=DIF[dif].mon;for(const m of MON){
  if(m.dead>0){m.dead-=dt;if(m.dead<=0){m.hp=m.max;m.x=m.sx;m.y=m.by}continue}
- m.ph+=dt;if(m.flash>0)m.flash-=dt;
- if(m.kind==='ghost'){const px=P.x+P.w/2,dx=px-(m.x+m.w/2);if(Math.abs(dx)<320&&P.dead<=0&&px>m.x1-80&&px<m.x2+80){m.x+=Math.sign(dx)*m.vx*dt;m.y+=Math.sign(P.y+10-m.y)*35*dt}else m.y+=(m.by-m.y)*dt;
+ m.ph+=dt*MS;if(m.flash>0)m.flash-=dt;
+ if(m.kind==='ghost'){const px=P.x+P.w/2,dx=px-(m.x+m.w/2);if(Math.abs(dx)<320&&P.dead<=0&&px>m.x1-80&&px<m.x2+80){m.x+=Math.sign(dx)*m.vx*dt*MS;m.y+=Math.sign(P.y+10-m.y)*35*dt}else m.y+=(m.by-m.y)*dt;
   m.x=Math.max(m.x1,Math.min(m.x2,m.x));m.y=Math.min(m.y,m.row*T-m.h)}
- else{m.x+=m.vx*dt;if(m.x<m.x1){m.x=m.x1;m.vx=Math.abs(m.vx)}if(m.x>m.x2){m.x=m.x2;m.vx=-Math.abs(m.vx)}
+ else{m.x+=m.vx*dt*MS;if(m.x<m.x1){m.x=m.x1;m.vx=Math.abs(m.vx)}if(m.x>m.x2){m.x=m.x2;m.vx=-Math.abs(m.vx)}
   if(m.kind==='bat'||m.kind==='gull')m.y=m.by+Math.sin(m.ph*3)*26;else if(m.kind==='fish'){const j=Math.sin(m.ph*1.7);m.y=m.by-Math.max(0,j)*190;m.under=j<.05}else if(m.kind==='fire')m.y=m.by-Math.abs(Math.sin(m.ph*4))*30;else m.y=m.by}
  if(P.dead<=0&&!m.under&&ov(P,m)){if(P.vy>80&&P.y+P.h<m.y+m.h*.6){killMon(m);P.vy=-560;P.air=0;sfx.boing()}else hurt(m)}}}
 function shoot(){const w=WEAP[S.weapon];if(!w||P.cd>0||P.dead>0)return;P.cd=w.cd;w.snd();
@@ -621,7 +729,7 @@ const BOSSES=[
  {id:'krab',name:'Krabkoning',w:130,h:72,max:14,a1:269*T,a2:292*T,floor:30*T},
  {id:'draak',name:'IJsdraak',w:150,h:86,max:18,a1:343*T,a2:358*T,floor:8*T}];
 const EP=[];
-function resetBoss(b){b.hp=b.max;b.x=(b.a1+b.a2)/2-b.w/2;b.y=b.id==='krab'?b.floor-b.h:2*T;b.st='idle';b.t=2;b.inv=0;b.f=-1;b.ph=0;b.vx=0;b.vy=0}
+function resetBoss(b){if(!b.base)b.base=b.max;b.max=Math.round(b.base*DIF[dif].boss);b.hp=b.max;b.x=(b.a1+b.a2)/2-b.w/2;b.y=b.id==='krab'?b.floor-b.h:2*T;b.st='idle';b.t=2;b.inv=0;b.f=-1;b.ph=0;b.vx=0;b.vy=0}
 BOSSES.forEach(resetBoss);
 function bossActive(b){const px=P.x+P.w/2;return!S.boss[b.id]&&P.dead<=0&&px>b.a1-40&&px<b.a2+40&&P.y+P.h>b.floor-8*T-10&&P.y<b.floor+40}
 function hitBoss(b,d,st){if(b.inv>0||S.boss[b.id])return;b.hp-=d;b.inv=st?.6:.12;tone(220,110,.18,.2,'square');for(let i=0;i<8;i++)spark(b.x+b.w/2,b.y+b.h/2,'#fff');
@@ -891,8 +999,15 @@ function loop(now){const raw=Math.min(.05,(now-last)/1000);last=now;
 function startGame(){audioStart();$('menu').classList.add('hide');state='play';placeAt(S.spawn);
  if(!S.seenIntro){S.seenIntro=true;dirty=true;showMsg('Loop naar Burgemeester Bert (met de hoge hoed) en druk op PRATEN!',5000)}}
 $('start').onclick=startGame;
+function setDif(d){const ch=d!==dif;dif=d;document.querySelectorAll('[data-dif]').forEach(o=>o.classList.toggle('sel',o.dataset.dif===d));$('difInfo').textContent=DIF[d].info;store.set('moeilijk',d);
+ if(ch)BOSSES.forEach(b=>{if(!S.boss[b.id])resetBoss(b)})}
+document.querySelectorAll('[data-dif]').forEach(b=>b.addEventListener('click',()=>setDif(b.dataset.dif)));setDif(dif);
 let resetAsk=false;
 $('reset').onclick=()=>{if(!resetAsk){resetAsk=true;$('reset').textContent='Zeker weten? Alles is dan weg. Tik nog een keer';setTimeout(()=>{resetAsk=false;$('reset').textContent='Helemaal opnieuw beginnen'},4000);return}resetAsk=false;$('reset').textContent='Helemaal opnieuw beginnen';S=fresh();store.del('save');applySave();weaponBtn();race=null;menuText();placeAt('dorp')};
+const SB=Scorebord({key:'parkour-scorebord',fmt:v=>v+' punten',levels:{easy:'Easy',medium:'Medium',hard:'Hard'},note:'Punten: 10 voor elke klaar opdracht, 25 voor elke verslagen eindbaas, 1 voor elk gevonden muntje of ding, 2 voor elke gewonnen race. Tik op de gele knop om jouw punten van nu erop te zetten.'});
+function pkScore(){const done=Object.values(S.q).filter(v=>v===2).length,boss=(S.boss.krab?1:0)+(S.boss.draak?1:0),found=Object.keys(S.got).length,rc=Math.min(S.race,10);
+ return[{l:dif,v:done*10+boss*25+found+rc*2,x:done+' opdrachten · '+boss+' eindbazen'}]}
+$('sbBtn').onclick=()=>{if(dirty)save();SB.open(null,pkScore,null,dif)};
 function menuText(){const has=S.coins>0||Object.keys(S.got).length>0;$('start').textContent=has?'Verder spelen':'Start!';$('reset').classList.toggle('hide',!has)}
 function openMenu(){if(state==='talk')close();state='menu';race=null;if(dirty)save();menuText();$('menu').classList.remove('hide')}
 $('pause').onclick=()=>{if(state==='play'||state==='talk')openMenu()};

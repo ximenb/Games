@@ -61,6 +61,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
 .voters i{font-style:normal;display:inline-block;background:#3a3390;color:#fff;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0}
 .del{background:none;border:0;color:#8f89d6;font:15px Nunito,sans-serif;font-weight:800;cursor:pointer;padding:6px 0}
 .del.sure{color:var(--hot)}
+.ion{text-align:center;color:var(--soft);font-size:15px;margin:4px 0 8px}
 .empty{text-align:center;color:var(--soft);font-weight:800;padding:30px 0}
 .ver{display:block;margin-top:6px;opacity:.6;font-size:12px}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
@@ -72,7 +73,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
   <p>Kies een spel en tik erop om te spelen!</p>
 </header>
 <main id="list"></main>
-<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.1 · 13-12-2026</span></footer>
+<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.2 · 13-12-2026</span></footer>
 
 <section id="ideeen" aria-label="Ideeën voor nieuwe spellen">
  <div class="iwrap">
@@ -83,6 +84,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
    <div class="row"><input type="text" id="iName" maxlength="20" placeholder="Jouw naam" autocomplete="off"><button class="btn" id="iAdd">Plaats idee</button></div>
    <div class="msg" id="iMsg"></div>
   </div>
+  <div id="iOn" class="ion"></div>
   <div id="iList"></div>
  </div>
 </section>
@@ -160,8 +162,41 @@ document.getElementById('list').innerHTML = GAMES.map(g=>{
   </a>`;
 }).join('');
 }
+/* ===== GEDEELD (online opslag) =====
+   Scores en ideeën worden gedeeld via een gratis online database (Firebase Realtime Database).
+   Lukt internet niet (of draait het spel in Claude), dan werkt alles gewoon met de lijst op dit
+   apparaat, en worden nieuwe dingen later alsnog verstuurd (wachtrij). */
+window.Gedeeld=window.Gedeeld||(()=>{
+ const DB='https://lukes-games-1cd46-default-rtdb.europe-west1.firebasedatabase.app/';
+ const QK='gedeeld-wachtrij';
+ const q=()=>{try{const a=JSON.parse(localStorage.getItem(QK));return Array.isArray(a)?a:[]}catch(_){return[]}};
+ const setQ=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-300)))}catch(_){}};
+ let online=null;// null = nog niet bekend, true = verbonden, false = geen verbinding
+ async function req(path,method,body){
+  let r;
+  try{r=await fetch(DB+path+'.json',{method:method||'GET',cache:'no-store',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
+  catch(e){online=false;const x=new Error('net');x.net=true;throw x}
+  online=true;
+  if(!r.ok){const x=new Error('http '+r.status);x.status=r.status;throw x}
+  return r.json()}
+ let busy=null;
+ function flush(){
+  if(busy)return busy;
+  busy=(async()=>{let a=q();while(a.length){const o=a[0];
+   try{await req(o.p,o.m,o.b)}catch(e){if(e.net)break}// geweigerd door de regels: overslaan
+   a=q();a.shift();setQ(a)}})().finally(()=>{busy=null});
+  return busy}
+ window.addEventListener('online',()=>flush());
+ const key=s=>encodeURIComponent(String(s).toLowerCase().replace(/[.#$\[\]\/%\u0000-\u001f\u007f]/g,'_'));
+ return{
+  add(m,p,b){const a=q();a.push({m,p,b});setQ(a);return flush()},
+  async get(p){await flush();if(q().length){const x=new Error('net');x.net=true;throw x}return req(p)},
+  busy:()=>q().length>0,
+  isOnline:()=>online,
+  key}
+})();
 /* ===== IDEEËN-SCHERM =====
-   Opgeslagen op dit apparaat (localStorage), net als de scoreborden. */
+   Gedeeld online (ideeen/<id> in de database); localStorage is de kopie op dit apparaat. */
 {
 const KEY='spellen-ideeen', NKEY='spellen-naam';
 const $=id=>document.getElementById(id);
@@ -173,6 +208,13 @@ const setName=n=>{try{localStorage.setItem(NKEY,n)}catch(e){}};
 const clean=n=>n.trim().replace(/\s+/g,' ');
 const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
 let sureId=null;
+const GD=window.Gedeeld;
+const fromDb=obj=>Object.keys(obj||{}).map(id=>{const v=obj[id]||{};return{id,text:v.text||'',by:v.by||'',t:v.t||0,votes:Object.values(v.stemmen||{})}}).filter(i=>i.text);
+function sync(){GD.get('ideeen').then(obj=>{if(GD.busy())return;save(fromDb(obj));if(location.hash==='#ideeen')render()}).catch(()=>{if(location.hash==='#ideeen')render()})}
+// eenmalig: ideeën die al op dit apparaat stonden ook online zetten
+try{if(!localStorage.getItem(KEY+'-online')){load().forEach(i=>{const st={};(i.votes||[]).forEach(v=>{st[decodeURIComponent(GD.key(v))]=String(v).slice(0,20)});GD.add('PUT','ideeen/'+i.id,{text:String(i.text).slice(0,300),by:String(i.by).slice(0,20),t:i.t||Date.now(),stemmen:st})});localStorage.setItem(KEY+'-online','1')}}catch(e){}
+setInterval(()=>{if(location.hash==='#ideeen'&&!document.hidden)sync()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#ideeen')sync()});
 
 /* Tegel op de startpagina */
 const tile=document.createElement('button');
@@ -185,14 +227,15 @@ function show(){
   const open=location.hash==='#ideeen';
   $('ideeen').classList.toggle('open',open);
   document.body.style.overflow=open?'hidden':'';
-  if(open){ if(!$('iName').value) $('iName').value=getName(); render(); }
+  if(open){ if(!$('iName').value) $('iName').value=getName(); render(); sync(); }
 }
 window.addEventListener('hashchange',show);
 $('iBack').onclick=()=>{ if(history.length>1 && location.hash==='#ideeen') history.back(); else {location.hash='';} };
 
 function render(){
   const list=load().sort((a,b)=>b.votes.length-a.votes.length||a.t-b.t);
-  const me=getName();
+  const me=getName(), on=GD.isOnline();
+  $('iOn').textContent = on===false ? '📱 Geen internet: je ziet nu alleen de ideeën van dit apparaat.' : on ? '🌍 Gedeeld: iedereen ziet dezelfde ideeën en stemmen.' : '🌍 Ideeën ophalen...';
   if(!list.length){$('iList').innerHTML='<div class="empty">Nog geen ideeën. Wees de eerste!</div>';return;}
   $('iList').innerHTML=list.map(i=>`<div class="idea" data-id="${i.id}">
     <div class="count"><b>${i.votes.length}</b><small>${i.votes.length===1?'stem':'stemmen'}</small></div>
@@ -214,8 +257,9 @@ $('iList').addEventListener('click',e=>{
     if(!n){msg.textContent='Typ eerst je naam.';return;}
     if(it.votes.some(v=>same(v,n))){msg.textContent=n+' heeft hier al op gestemd.';return;}
     it.votes.push(n); save(all); setName(n); sureId=null; render();
+    GD.add('PUT','ideeen/'+id+'/stemmen/'+GD.key(n),n.slice(0,20)); sync();
   } else if(e.target.closest('.del')){
-    if(sureId===id){save(all.filter(x=>x.id!==id)); sureId=null;} else sureId=id;
+    if(sureId===id){save(all.filter(x=>x.id!==id)); sureId=null; GD.add('DELETE','ideeen/'+id);} else sureId=id;
     render();
   }
 });
@@ -226,7 +270,8 @@ $('iAdd').onclick=()=>{
   if(!t){$('iMsg').textContent='Typ eerst je idee.';return;}
   if(!n){$('iMsg').textContent='Typ ook je naam.';return;}
   const all=load();
-  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,by:n,votes:[],t:Date.now()});
+  const ni={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t.slice(0,300),by:n.slice(0,20),votes:[],t:Date.now()};
+  all.push(ni); GD.add('PUT','ideeen/'+ni.id,{text:ni.text,by:ni.by,t:ni.t}); sync();
   save(all); setName(n); $('iText').value=''; $('iMsg').textContent='Je idee staat erbij! 🎉'; sureId=null; render();
   setTimeout(()=>{$('iMsg').textContent=''},3000);
 };

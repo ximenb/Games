@@ -83,7 +83,7 @@ a.home{color:#2d7cf6;font-weight:800}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Parkour Avontuur</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 2.2 · 13-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 2.3 · 13-12-2026</div>
   <p>Ren, spring en klim door het bos, het dorp, de lavagrot, de toren, de zee en de bergen. Praat met de mensen, doe opdrachten voor muntjes en koop coole spullen in de winkel. Kun jij de schatkist openen?</p>
   <details style="margin:0 auto 12px;max-width:470px;text-align:left"><summary style="cursor:pointer;font-weight:800;font-size:17px;text-align:center;min-height:36px">Uitleg: knoppen en wat je tegenkomt</summary>
   <div class="legend">
@@ -115,7 +115,40 @@ a.home{color:#2d7cf6;font-weight:800}
 <div id="dlg" class="ov hide"><div class="card" id="dlgCard"></div></div>
 
 <script>
-// ===== Scorebord (wordt bewaard op dit apparaat) =====
+/* ===== GEDEELD (online opslag) =====
+   Scores en ideeën worden gedeeld via een gratis online database (Firebase Realtime Database).
+   Lukt internet niet (of draait het spel in Claude), dan werkt alles gewoon met de lijst op dit
+   apparaat, en worden nieuwe dingen later alsnog verstuurd (wachtrij). */
+window.Gedeeld=window.Gedeeld||(()=>{
+ const DB='https://lukes-games-1cd46-default-rtdb.europe-west1.firebasedatabase.app/';
+ const QK='gedeeld-wachtrij';
+ const q=()=>{try{const a=JSON.parse(localStorage.getItem(QK));return Array.isArray(a)?a:[]}catch(_){return[]}};
+ const setQ=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-300)))}catch(_){}};
+ let online=null;// null = nog niet bekend, true = verbonden, false = geen verbinding
+ async function req(path,method,body){
+  let r;
+  try{r=await fetch(DB+path+'.json',{method:method||'GET',cache:'no-store',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
+  catch(e){online=false;const x=new Error('net');x.net=true;throw x}
+  online=true;
+  if(!r.ok){const x=new Error('http '+r.status);x.status=r.status;throw x}
+  return r.json()}
+ let busy=null;
+ function flush(){
+  if(busy)return busy;
+  busy=(async()=>{let a=q();while(a.length){const o=a[0];
+   try{await req(o.p,o.m,o.b)}catch(e){if(e.net)break}// geweigerd door de regels: overslaan
+   a=q();a.shift();setQ(a)}})().finally(()=>{busy=null});
+  return busy}
+ window.addEventListener('online',()=>flush());
+ const key=s=>encodeURIComponent(String(s).toLowerCase().replace(/[.#$\[\]\/%\u0000-\u001f\u007f]/g,'_'));
+ return{
+  add(m,p,b){const a=q();a.push({m,p,b});setQ(a);return flush()},
+  async get(p){await flush();if(q().length){const x=new Error('net');x.net=true;throw x}return req(p)},
+  busy:()=>q().length>0,
+  isOnline:()=>online,
+  key}
+})();
+// ===== Scorebord (gedeeld online, met kopie op dit apparaat) =====
 window.Scorebord=function(o){
  if(!document.getElementById('sb-css')){const st=document.createElement('style');st.id='sb-css';st.textContent=`
 .sb-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,15,30,.7);padding:14px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -143,7 +176,8 @@ window.Scorebord=function(o){
 .sb-in{width:100%;font:600 19px 'Baloo 2',system-ui,sans-serif;padding:8px 12px;border-radius:14px;border:3px solid #c5c9d2;background:#f7f8fa;color:#1d1f24;-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .sb-in:focus{outline:none;border-color:#2d7cf6;background:#fff}
 textarea.sb-in{resize:none;height:64px}
-.sb-warn{color:#e63946;font-weight:800;font-size:15px;min-height:20px}`;document.head.appendChild(st)}
+.sb-warn{color:#e63946;font-weight:800;font-size:15px;min-height:20px}
+.sb-on{font-size:14px;color:#8a8f9c;margin:-2px 0 4px}`;document.head.appendChild(st)}
  const ov=document.createElement('div');ov.className='sb-ov sb-hide';document.body.appendChild(ov);
  // toetsen in het scorebord niet doorgeven aan het spel (anders schiet je tijdens het typen)
  ['keydown','keyup','keypress'].forEach(t=>ov.addEventListener(t,e=>e.stopPropagation()));
@@ -154,18 +188,27 @@ textarea.sb-in{resize:none;height:64px}
  const put=a=>{try{localStorage.setItem(K,JSON.stringify(a))}catch(_){}};
  const getName=i=>{try{return localStorage.getItem(K+'-naam'+i)||''}catch(_){return''}};
  const setName=(i,n)=>{try{localStorage.setItem(K+'-naam'+i,n)}catch(_){}};
+ // online delen: scores/<spel>/<id> in de gedeelde database; de lijst hierboven is de kopie op dit apparaat
+ const G=window.Gedeeld,PATH='scores/'+K.split('-')[0];
+ const pay=e=>{const r={n:String(e.n).slice(0,16),v:+e.v,d:+e.d||Date.now()};if(e.c)r.c=String(e.c).slice(0,80);if(e.x)r.x=String(e.x).slice(0,40);if(e.g)r.g=String(e.g).slice(0,20);if(e.l)r.l=String(e.l).slice(0,10);return r};
+ let cur=null;const vis=()=>cur&&!ov.classList.contains('sb-hide');
+ function sync(){if(!G)return;G.get(PATH).then(obj=>{if(G.busy())return;put(Object.keys(obj||{}).map(id=>Object.assign({id},obj[id])));if(vis())view(cur.hi)}).catch(()=>{if(vis())view(cur.hi)})}
+ // eenmalig: scores die al op dit apparaat stonden ook online zetten
+ try{if(G&&!localStorage.getItem(K+'-online')){load().forEach(e=>{if(e&&e.id&&e.n&&isFinite(e.v))G.add('PUT',PATH+'/'+e.id,pay(e))});localStorage.setItem(K+'-online','1')}}catch(_){}
+ sync();
  const cmp=(a,b)=>(low?a.v-b.v:b.v-a.v)||a.d-b.d;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
  const btn=(txt,cls,fn)=>{const b=el('button','sb-b '+(cls||''),txt);b.type='button';b.onclick=fn;return b};
  const day=d=>{const t=new Date(d);return t.getDate()+'-'+(t.getMonth()+1)};
  let group=o.groups?Object.keys(o.groups)[0]:null,provider=null,onClose=null,savedN=0;
- function close(){ov.classList.add('sb-hide');ov.innerHTML='';const f=onClose;onClose=null;if(f)f(savedN)}
+ function close(){cur=null;ov.classList.add('sb-hide');ov.innerHTML='';const f=onClose;onClose=null;if(f)f(savedN)}
  function show(card){ov.innerHTML='';ov.appendChild(card);ov.classList.remove('sb-hide');ov.scrollTop=0}
- function view(hi){
+ function view(hi){cur={hi};
   const card=el('div','sb-card');card.appendChild(el('h2','','🏆 Scorebord'+(o.title?' – '+o.title:'')));
   if(o.groups){const t=el('div','sb-tabs');for(const g in o.groups){const b=btn(o.groups[g],g===group?'sel':'',()=>{group=g;view(hi)});t.appendChild(b)}card.appendChild(t)}
   if(LV){const t=el('div','sb-tabs lv');for(const l in LV){t.appendChild(btn(LV[l],l===level?'sel':'',()=>{level=l;view(hi)}))}card.appendChild(t)}
   if(o.note)card.appendChild(el('div','sb-note',typeof o.note==='function'?o.note(group):o.note));
+  if(G){const on=G.isOnline();card.appendChild(el('div','sb-on',on===false?'📱 Geen internet: je ziet nu alleen de scores van dit apparaat.':on?'🌍 Gedeeld scorebord: iedereen ziet dezelfde scores.':'🌍 Scores ophalen...'))}
   const all=load().filter(e=>(!o.groups||e.g===group)&&(!LV||lvOf(e)===level)).sort(cmp),list=el('div','sb-list');
   const shown=all.slice(0,MAX);const hiIdx=hi?all.findIndex(e=>e.id===hi):-1;if(hiIdx>=MAX)shown.push(all[hiIdx]);
   if(!shown.length)list.appendChild(el('div','sb-empty','Nog niemand op het scorebord. Jij kunt de eerste zijn!'));
@@ -174,7 +217,7 @@ textarea.sb-in{resize:none;height:64px}
    row.appendChild(el('div','sb-nm',e.n));row.appendChild(el('div','sb-sc',o.fmt(e.v)));
    const x=el('button','sb-x','✕');x.type='button';x.setAttribute('aria-label','Wissen');let ask=false,tm=0;
    x.onclick=()=>{if(!ask){ask=true;x.textContent='Wissen?';x.classList.add('ask');tm=setTimeout(()=>{ask=false;x.textContent='✕';x.classList.remove('ask')},3000);return}
-    clearTimeout(tm);put(load().filter(z=>z.id!==e.id));view(hi)};
+    clearTimeout(tm);put(load().filter(z=>z.id!==e.id));if(G)G.add('DELETE',PATH+'/'+e.id);view(hi)};
    row.appendChild(x);
    row.appendChild(el('div','sb-cm',e.c||''));row.appendChild(el('div','sb-ex',[e.x,day(e.d)].filter(Boolean).join(' · ')));
    list.appendChild(row)});
@@ -182,7 +225,7 @@ textarea.sb-in{resize:none;height:64px}
   if(provider)card.appendChild(btn('⭐ Zet mijn score erop','gold',()=>{const q=provider();if(q&&q.length)form(q,0,[])}));
   card.appendChild(btn('Sluiten','go',close));
   show(card)}
- function form(q,i,ids){const it=q[i];if(it.g)group=it.g;if(LV&&it.l)level=it.l;
+ function form(q,i,ids){cur=null;const it=q[i];if(it.g)group=it.g;if(LV&&it.l)level=it.l;
   const card=el('div','sb-card');card.appendChild(el('h2','','🏆 Op het scorebord'));
   if(it.label)card.appendChild(el('div','sb-note',it.label));
   card.appendChild(el('div','sb-big',o.fmt(it.v)));
@@ -197,12 +240,12 @@ textarea.sb-in{resize:none;height:64px}
    let a=load();a.push(e);
    // per lijst de beste 50 bewaren
    const keep=new Set();const kf=z=>z.g+'|'+(LV?lvOf(z):'');const gs=new Set(a.map(kf));gs.forEach(g=>a.filter(z=>kf(z)===g).sort(cmp).slice(0,50).forEach(z=>keep.add(z.id)));
-   put(a.filter(z=>keep.has(z.id)));setName(it.slot||0,nm);
+   put(a.filter(z=>keep.has(z.id)));setName(it.slot||0,nm);if(G){G.add('PUT',PATH+'/'+e.id,pay(e));sync()}
    n.blur();c.blur();next(e.id)}));
   card.appendChild(btn('Overslaan','grey',()=>next(null)));
   show(card)}
  return{
-  open(g,prov,done,l){savedN=0;if(g)group=g;if(LV&&l)level=l;provider=prov||null;onClose=done||null;view(null)},
+  open(g,prov,done,l){savedN=0;if(g)group=g;if(LV&&l)level=l;provider=prov||null;onClose=done||null;view(null);sync()},
   offer(q,done){savedN=0;provider=null;onClose=done||null;if(q&&q.length)form(q,0,[])},
   isOpen:()=>!ov.classList.contains('sb-hide')}
 };

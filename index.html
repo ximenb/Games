@@ -19,9 +19,9 @@ header{padding:max(28px,env(safe-area-inset-top)) 20px 8px;max-width:1240px;marg
 h1{font:44px/1.05 'Lilita One',system-ui,sans-serif;margin:0;letter-spacing:.5px;color:var(--sun);text-shadow:0 4px 0 #b3361f}
 header p{margin:0;color:var(--soft);font-weight:800;flex-basis:100%}
 main{max-width:1240px;margin:auto;padding:16px 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
-a.card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--bg2);border-radius:26px;overflow:hidden;box-shadow:0 8px 0 #0b0a24;transition:transform .12s}
-a.card:active{transform:translateY(5px);box-shadow:0 3px 0 #0b0a24}
-a.card:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--bg2);border-radius:26px;overflow:hidden;box-shadow:0 8px 0 #0b0a24;transition:transform .12s}
+.card:active{transform:translateY(5px);box-shadow:0 3px 0 #0b0a24}
+.card:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
 .pic{aspect-ratio:16/10;display:block;width:100%}
 .txt{padding:14px 18px 18px;display:flex;align-items:center;gap:12px}
 .txt b{font:30px/1.05 'Lilita One',system-ui,sans-serif;flex:1}
@@ -30,7 +30,40 @@ a.card:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
 .soon{opacity:.45;pointer-events:none}
 .soon .play{background:#555}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:0 20px max(24px,env(safe-area-inset-bottom))}
-@media(prefers-reduced-motion:reduce){a.card{transition:none}}
+.ideacard{background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#2a1a00;cursor:pointer;border:0;font:inherit;text-align:left;padding:0}
+.ideacard .txt span{color:#5a3a00}
+.ideacard .play{background:#2a1a00;box-shadow:0 4px 0 #000}
+.bulb{aspect-ratio:16/10;display:grid;place-items:center;font-size:96px;width:100%}
+#ideeen{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5;display:none;-webkit-user-select:text;user-select:text}
+#ideeen.open{display:block}
+.iwrap{max-width:820px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 18px max(40px,env(safe-area-inset-bottom))}
+.itop{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.itop h2{font:36px/1.1 'Lilita One',system-ui,sans-serif;margin:0;color:var(--sun);flex:1}
+.btn{font:22px 'Lilita One',system-ui,sans-serif;border:0;border-radius:16px;padding:12px 20px;color:#fff;background:var(--hot);box-shadow:0 4px 0 #a3203f;cursor:pointer;min-height:52px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a3203f}
+.btn.back{background:#4b43b0;box-shadow:0 4px 0 #2b2670}
+.btn.vote{background:#22a06b;box-shadow:0 4px 0 #136b45;font-size:20px;padding:10px 16px}
+.newidea{background:var(--bg2);border-radius:22px;padding:16px;display:grid;gap:10px;margin-bottom:22px}
+.newidea label{font-weight:800;color:var(--soft)}
+textarea,input[type=text]{width:100%;font:19px Nunito,system-ui,sans-serif;font-weight:600;border-radius:14px;border:3px solid #4b43b0;background:#0f0d2c;color:#fff;padding:12px}
+textarea{min-height:90px;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 180px}
+.msg{min-height:1.5em;font-weight:800;color:var(--sun)}
+.idea{background:var(--bg2);border-radius:22px;padding:16px;margin-bottom:16px;display:grid;grid-template-columns:84px 1fr;gap:14px;box-shadow:0 6px 0 #0b0a24}
+.count{background:#0f0d2c;border-radius:18px;display:grid;place-items:center;align-content:center;text-align:center;padding:8px 0;align-self:start}
+.count b{font:44px/1 'Lilita One',system-ui,sans-serif;color:var(--sea)}
+.count small{font-size:13px;color:var(--soft);font-weight:800}
+.idea h3{margin:0;font-size:21px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.by{color:var(--soft);font-size:15px;margin:4px 0 8px}
+.voters{font-size:15px;color:var(--soft);margin-bottom:10px}
+.voters i{font-style:normal;display:inline-block;background:#3a3390;color:#fff;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0}
+.del{background:none;border:0;color:#8f89d6;font:15px Nunito,sans-serif;font-weight:800;cursor:pointer;padding:6px 0}
+.del.sure{color:var(--hot)}
+.empty{text-align:center;color:var(--soft);font-weight:800;padding:30px 0}
+.ver{display:block;margin-top:6px;opacity:.6;font-size:12px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
 <body>
@@ -39,7 +72,20 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:0 20px max(24p
   <p>Kies een spel en tik erop om te spelen!</p>
 </header>
 <main id="list"></main>
-<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.</footer>
+<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.1 · 13-12-2026</span></footer>
+
+<section id="ideeen" aria-label="Ideeën voor nieuwe spellen">
+ <div class="iwrap">
+  <div class="itop"><h2>💡 Ideeën voor nieuwe spellen</h2><button class="btn back" id="iBack">◀ Terug</button></div>
+  <div class="newidea">
+   <label for="iText">Jouw idee voor een nieuw spel</label>
+   <textarea id="iText" maxlength="300" placeholder="Bijvoorbeeld: een spel met draken die door een kasteel vliegen"></textarea>
+   <div class="row"><input type="text" id="iName" maxlength="20" placeholder="Jouw naam" autocomplete="off"><button class="btn" id="iAdd">Plaats idee</button></div>
+   <div class="msg" id="iMsg"></div>
+  </div>
+  <div id="iList"></div>
+ </div>
+</section>
 
 <script>
 {
@@ -113,6 +159,78 @@ document.getElementById('list').innerHTML = GAMES.map(g=>{
     <div class="txt"><b>${esc(g.name)}<span>${esc(g.info)}</span></b><div class="play">${arrow}</div></div>
   </a>`;
 }).join('');
+}
+/* ===== IDEEËN-SCHERM =====
+   Opgeslagen op dit apparaat (localStorage), net als de scoreborden. */
+{
+const KEY='spellen-ideeen', NKEY='spellen-naam';
+const $=id=>document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}};
+const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+const getName=()=>{try{return localStorage.getItem(NKEY)||''}catch(e){return ''}};
+const setName=n=>{try{localStorage.setItem(NKEY,n)}catch(e){}};
+const clean=n=>n.trim().replace(/\s+/g,' ');
+const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
+let sureId=null;
+
+/* Tegel op de startpagina */
+const tile=document.createElement('button');
+tile.className='card ideacard';
+tile.innerHTML=`<div class="bulb" aria-hidden="true">💡</div><div class="txt"><b>Ideeën<span>Bedenk een nieuw spel of stem op een idee!</span></b><div class="play"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg></div></div>`;
+tile.onclick=()=>{location.hash='ideeen'};
+$('list').appendChild(tile);
+
+function show(){
+  const open=location.hash==='#ideeen';
+  $('ideeen').classList.toggle('open',open);
+  document.body.style.overflow=open?'hidden':'';
+  if(open){ if(!$('iName').value) $('iName').value=getName(); render(); }
+}
+window.addEventListener('hashchange',show);
+$('iBack').onclick=()=>{ if(history.length>1 && location.hash==='#ideeen') history.back(); else {location.hash='';} };
+
+function render(){
+  const list=load().sort((a,b)=>b.votes.length-a.votes.length||a.t-b.t);
+  const me=getName();
+  if(!list.length){$('iList').innerHTML='<div class="empty">Nog geen ideeën. Wees de eerste!</div>';return;}
+  $('iList').innerHTML=list.map(i=>`<div class="idea" data-id="${i.id}">
+    <div class="count"><b>${i.votes.length}</b><small>${i.votes.length===1?'stem':'stemmen'}</small></div>
+    <div>
+      <h3>${esc(i.text)}</h3>
+      <div class="by">Idee van <b>${esc(i.by)}</b></div>
+      ${i.votes.length?`<div class="voters">Gestemd: ${i.votes.map(v=>`<i>${esc(v)}</i>`).join('')}</div>`:''}
+      <div class="row"><input type="text" maxlength="20" placeholder="Jouw naam" value="${esc(me)}" autocomplete="off"><button class="btn vote">👍 Stem</button></div>
+      <div class="msg"></div>
+      <button class="del${sureId===i.id?' sure':''}">${sureId===i.id?'Zeker weten? Tik nog een keer om te wissen':'✕ Idee wissen'}</button>
+    </div></div>`).join('');
+}
+
+$('iList').addEventListener('click',e=>{
+  const card=e.target.closest('.idea'); if(!card) return;
+  const id=card.dataset.id, all=load(), it=all.find(x=>x.id===id); if(!it) return;
+  if(e.target.closest('.vote')){
+    const n=clean(card.querySelector('input').value), msg=card.querySelector('.msg');
+    if(!n){msg.textContent='Typ eerst je naam.';return;}
+    if(it.votes.some(v=>same(v,n))){msg.textContent=n+' heeft hier al op gestemd.';return;}
+    it.votes.push(n); save(all); setName(n); sureId=null; render();
+  } else if(e.target.closest('.del')){
+    if(sureId===id){save(all.filter(x=>x.id!==id)); sureId=null;} else sureId=id;
+    render();
+  }
+});
+$('iList').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')) e.target.parentNode.querySelector('.vote').click(); });
+
+$('iAdd').onclick=()=>{
+  const t=$('iText').value.trim(), n=clean($('iName').value);
+  if(!t){$('iMsg').textContent='Typ eerst je idee.';return;}
+  if(!n){$('iMsg').textContent='Typ ook je naam.';return;}
+  const all=load();
+  all.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,by:n,votes:[],t:Date.now()});
+  save(all); setName(n); $('iText').value=''; $('iMsg').textContent='Je idee staat erbij! 🎉'; sureId=null; render();
+  setTimeout(()=>{$('iMsg').textContent=''},3000);
+};
+show();
 }
 </script>
 </body>

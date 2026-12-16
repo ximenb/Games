@@ -42,6 +42,11 @@ body.duel .pad{gap:6px}body.duel .pad button{width:62px;height:70px;font-size:20
 .go{min-height:64px;padding:6px 40px;border-radius:20px;border:0;background:var(--red);color:#fff;font:800 28px 'Baloo 2',system-ui;box-shadow:0 6px 0 #9b1d28;margin:4px}
 .go.alt{background:#5b6270;box-shadow:0 6px 0 #33363d;font-size:22px}
 .small{font-size:15px!important;color:#555}
+.shoplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:14px;text-align:left}
+.item{border:3px solid #1d1f24;border-radius:16px;padding:8px 12px;background:#fffaf0;font:inherit;color:#1d1f24;text-align:left;min-height:44px;box-shadow:0 4px 0 #1d1f24}
+.item:active{transform:translateY(3px);box-shadow:0 1px 0 #1d1f24}
+.item b{display:block;font-size:18px;line-height:1.15}.item span{font-size:14px;color:#555;display:block;line-height:1.25;margin:2px 0}.item i{font-style:normal;font-weight:800;color:#9a6a00;font-size:17px}
+.item.pw{background:#f0f7ff}.item:disabled{opacity:.45;box-shadow:none}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
 .opt{min-height:52px;padding:6px 18px;border-radius:16px;border:3px solid var(--ink);background:#fff;font:800 19px 'Baloo 2',system-ui;color:var(--ink)}
 .opt.sel{background:var(--acc)}
@@ -65,7 +70,7 @@ a.home{color:#2d7cf6;font-weight:800}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Tankgevecht</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 2.2 · 16-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 2.4 · 16-12-2026</div>
   
   <details style="margin:0 auto 12px;max-width:440px;text-align:left"><summary style="cursor:pointer;font-weight:800;font-size:17px;text-align:center;min-height:36px">Uitleg: muren, rivieren, dino's en wapens</summary>
   <div class="legend" style="margin-top:8px">
@@ -77,6 +82,7 @@ a.home{color:#2d7cf6;font-weight:800}
    <div class="sw" style="background:#3f8a33"></div><div><b>Struiken:</b> verstop je erin, of rij ze plat</div>
    <div style="font-size:24px;text-align:center">🦖</div><div><b>Dino's:</b> ze happen naar iedereen. Schiet ze voor punten!</div>
    <div style="font-size:24px;text-align:center">🚀</div><div><b>Wapens:</b> kanon, minigun (ingedrukt houden) en raket (grote ontploffing, even opladen)</div>
+   <div style="font-size:24px;text-align:center">🛒</div><div><b>Winkel:</b> na elk level koop je met je punten een betere tank, een hulptankje of een power-up</div>
    <div style="font-size:24px;text-align:center">📦</div><div><b>Kisten:</b> rij ertegenaan voor een supersterk wapen (schiet met KANON)</div>
    <div style="font-size:24px;text-align:center">🛡</div><div><b>Power-ups:</b> schild, 3 kogels, extra hartje, turbo</div>
   </div></details>
@@ -100,7 +106,17 @@ a.home{color:#2d7cf6;font-weight:800}
   <p id="midText"></p>
   <button class="go" id="midGo">Volgende level</button>
   <div><button class="go hide" id="sbSave" style="background:#ffd23f;color:#1d1f24;box-shadow:0 6px 0 #c99a00">🏆 Zet op het scorebord</button></div>
+  <div><button class="go hide" id="midShop" style="background:#e0a810;box-shadow:0 6px 0 #7a5a00">🛒 Naar de winkel</button></div>
   <div><button class="go alt hide" id="midMenu">Naar het begin</button></div>
+ </div>
+</div>
+
+<div id="shop" class="ov hide">
+ <div class="card" style="max-width:760px">
+  <h1 style="color:#b07a00">🛒 Winkel</h1>
+  <p id="shopCoins" style="font-size:22px;font-weight:800;margin:4px 0 10px"></p>
+  <div id="shopList" class="shoplist"></div>
+  <button class="go" id="shopGo">Verder spelen</button>
  </div>
 </div>
 
@@ -410,6 +426,7 @@ const TYPES={
  wit:{col:'#e9eef2',dark:'#8a96a3',hp:5,spd:70,rot:2,cd:1.6,bspd:380,bounce:1,r:25,pts:700,keep:200},
  cyaan:{col:'#2ad4d9',dark:'#16878a',hp:2,spd:80,rot:2.6,cd:2.2,bspd:640,bounce:0,r:22,pts:500,keep:420},
  goud:{col:'#e0a810',dark:'#7a5a00',hp:7,spd:115,rot:2.8,cd:1,bspd:450,bounce:1,r:26,pts:1000,keep:230,triple:true},
+ hulp:{col:'#7fd0ff',dark:'#2f7fb0',hp:1,spd:125,rot:3.2,cd:.9,bspd:470,bounce:0,r:16},
  baas:{col:'#55643f',dark:'#2b331f',hp:10,spd:55,rot:1.5,cd:1.6,bspd:320,bounce:1,r:31,pts:1000,keep:240,triple:true}
 };
 // ===== Moeilijkheid (alleen tegen de computer; bij 'Tegen elkaar' maakt het niet uit) =====
@@ -420,12 +437,12 @@ const DIF={easy:{spd:.75,cd:1.5,bspd:.8,extra:-1,hearts:5,info:'Easy: je begint 
 let dif='medium';try{const v=localStorage.getItem('tanks-moeilijk');if(DIF[v])dif=v}catch(_){}
 const useDif=()=>mode!=='duel';
 function makeTank(type,x,y,a){let ty=TYPES[type];
- if(!type.startsWith('speler')&&useDif()){const D=DIF[dif],f=Math.max(0,level-1);
+ if(!type.startsWith('speler')&&type!=='hulp'&&useDif()){const D=DIF[dif],f=Math.max(0,level-1);
   // hoe hoger het level, hoe sterker: meer leven, sneller, vaker schieten
   ty=Object.assign({},ty,{hp:Math.round(ty.hp*Math.min(2,1+.1*f)),spd:ty.spd*D.spd*Math.min(1.35,1+.03*f),cd:ty.cd*D.cd*Math.max(.55,1-.04*f),bspd:ty.bspd*D.bspd*Math.min(1.35,1+.03*f)})}return{type,ty,x,y,a,r:ty.r,hp:ty.hp,maxHp:ty.hp,cd:.8+Math.random(),flash:0,kick:0,tread:0,moving:0,
  tgt:-1,stuckT:0,lastX:x,lastY:y,wander:0,dead:false,trailD:0}}
 
-let P=null,PL=[],wins=[0,0],round=1,matchOver=false,pickT=0,enemies=[],bullets=[],parts=[],marks=[],pickups=[],spawning=[],queue=[];
+let P=null,PL=[],allies=[],lvStartScore=0,wins=[0,0],round=1,matchOver=false,pickT=0,enemies=[],bullets=[],parts=[],marks=[],pickups=[],spawning=[],queue=[];
 let state='menu',level=1,score=0,hearts=3,hearts2=3,shake=0,endT=0,flowT=0,dist=new Array(COLS*ROWS).fill(1e9),clock=0;
 const ROCK_CD=3,NAMES=['Blauw','Rood'];
 function makePlayer(p,x,y,a,h){const t=makeTank(p?'speler2':'speler',x,y,a);
@@ -443,11 +460,54 @@ function waveFor(lv){const a=[],total=Math.min(40,3+lv*2+Math.floor(lv*lv/10)),p
  for(let i=0;i<total;i++){let r=Math.random()*sum,k=0;while(r>w[k]){r-=w[k];k++}a.push(pool[Math.min(k,pool.length-1)][0])}
  if(lv>=7&&Math.random()<.5)a.push('baas');for(let b=0;b<Math.floor(lv/5);b++)a.push('baas');return a}
 
-function startLevel(){
+// ================= WINKEL =================
+const SHOP=[
+ {k:'pantser',kind:'up',icon:'🛡️',name:'Sterkere tank',info:'+1 hartje, en je kunt 1 hartje meer hebben',base:400,max:99},
+ {k:'motor',kind:'up',icon:'⚙️',name:'Snellere motor',info:'Je tank rijdt 15% sneller',base:300,max:99},
+ {k:'kanon',kind:'up',icon:'💥',name:'Sterker kanon',info:'Meer schade en sneller herladen',base:500,max:99},
+ {k:'hulp',kind:'up',icon:'🤖',name:'Hulptankje',info:'Een klein tankje dat met je meerijdt en vijanden beschiet (max 2)',base:600,max:99},
+ {k:'schild',kind:'pw',icon:'🔵',name:'Schild',info:'Begin het volgende level met een schild',base:150},
+ {k:'hart',kind:'pw',icon:'❤️',name:'Extra hartje',info:'Krijg nu meteen 1 hartje erbij',base:200},
+ {k:'turbo',kind:'pw',icon:'⚡',name:'Turbo',info:'Begin het volgende level 20 seconden met turbo',base:150},
+ {k:'kist',kind:'pw',icon:'📦',name:'Wapenkist',info:'Begin het volgende level met een supersterk wapen',base:250}];
+let shop;function resetShop(){shop={coins:0,up:{pantser:0,motor:0,kanon:0,hulp:0},allies:0,cool:{},next:{}}}resetShop();
+const price=it=>it.kind==='up'?it.base*2**shop.up[it.k]:it.base,maxH=()=>5+shop.up.pantser;
+function addHeart(){hearts=Math.min(maxH(),hearts+1);hearts2=Math.min(maxH(),hearts2+1)}
+function buy(it){const pr=price(it);if(score<pr)return;score-=pr;hud();sfx.pick();
+ if(it.kind==='up'){shop.up[it.k]++;if(it.k==='pantser')addHeart();if(it.k==='hulp')shop.allies++}
+ else{shop.cool[it.k]=level+3;if(it.k==='hart')addHeart();else shop.next[it.k]=true}
+ renderShop()}
+function renderShop(){$('shopCoins').textContent=`Je hebt ${score} punten om uit te geven`;
+ $('shopList').innerHTML=SHOP.map((it,i)=>{const pr=price(it);let why='',own='';
+  if(it.kind==='up'){if(shop.up[it.k])own=` (gekocht: ${shop.up[it.k]}×)`;if(shop.up[it.k]>=it.max)why='Maximaal!';if(it.k==='hulp'&&shop.allies>=2)why='Je hebt er al 2'}
+  else{const w=(shop.cool[it.k]||0)-level;if(w>0)why=`Nog ${w} level${w>1?'s':''} wachten`;if(shop.next[it.k])why='Gekocht!'}
+  if(!why&&score<pr)why='Te duur';
+  return `<button class="item ${it.kind}" data-i="${i}" ${why?'disabled':''}><b>${it.icon} ${it.name}${own}</b><span>${it.info}</span><i>${why||pr+' punten'}</i></button>`}).join('');
+ $('shopList').querySelectorAll('.item').forEach(b=>b.onclick=()=>buy(SHOP[+b.dataset.i]));
+ $('shopGo').textContent=`Verder naar level ${level+1}`}
+function makeAlly(x,y){const t=makeTank('hulp',x,y,-Math.PI/2);return Object.assign(t,{team:'p1',pid:0,ally:true,pw:{schild:0,drie:0,turbo:0},inv:0,hearts:3,maxHearts:3,cd:.5})}
+function updateAllies(dt){for(const a of allies){if(a.dead)continue;a.cd-=dt;if(a.inv>0)a.inv-=dt;
+  let tg=null,td=650;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-a.x,e.y-a.y);if(q<td&&clearLine(a.x,a.y,e.x,e.y)){td=q;tg=e}}
+  for(const d of dinos){if(d.dead)continue;const q=Math.hypot(d.x-a.x,d.y-a.y);if(q<Math.min(td,320)&&clearLine(a.x,a.y,d.x,d.y)){td=q;tg=d}}
+  let fw=0;
+  if(tg){a.tgt=-1;const df=turnTo(a,Math.atan2(tg.y-a.y,tg.x-a.x),dt);if(td>280&&df<.5)fw=1;if(df<.15&&a.cd<=0){fire(a);a.cd=a.ty.cd}}
+  else{let L=PL[0];for(const pl of PL)if(!pl.dead&&(L.dead||Math.hypot(pl.x-a.x,pl.y-a.y)<Math.hypot(L.x-a.x,L.y-a.y)))L=pl;
+   if(L&&!L.dead&&Math.hypot(L.x-a.x,L.y-a.y)>110){const here=tileOfPos(a.x,a.y);
+    if(a.tgt<0||Math.hypot(a.x-((a.tgt%COLS)+.5)*T,a.y-(Math.floor(a.tgt/COLS)+.5)*T)<6){const c=here%COLS,r=(here-c)/COLS;let bt=here,bd=dist[here];
+     for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr;if(nc<0||nr<0||nc>=COLS||nr>=ROWS)continue;const j=idx(nc,nr);if(blocksTank(grid[j]))continue;if(dist[j]<bd){bd=dist[j];bt=j}}a.tgt=bt}
+    if(a.tgt!==here||Math.hypot(a.x-((a.tgt%COLS)+.5)*T,a.y-(Math.floor(a.tgt/COLS)+.5)*T)>6){const df=turnTo(a,Math.atan2((Math.floor(a.tgt/COLS)+.5)*T-a.y,((a.tgt%COLS)+.5)*T-a.x),dt);if(df<.35)fw=1}}}
+  if(fw)moveTank(a,fw,dt);
+  a.stuckT+=dt;if(a.stuckT>1){if(fw&&Math.hypot(a.x-a.lastX,a.y-a.lastY)<6)a.tgt=-1;a.stuckT=0;a.lastX=a.x;a.lastY=a.y}}
+ allies=allies.filter(a=>!a.dead)}
+function startLevel(){lvStartScore=score;
  grid=genLevel(level);for(let i=0;i<grid.length;i++)bhp[i]=grid[i]===1?2:0;
  if(mode==='coop'){P=makePlayer(0,PSTART[0]-70,PSTART[1],-Math.PI/2,hearts);PL=[P,makePlayer(1,PSTART[0]+70,PSTART[1],-Math.PI/2,hearts2)]}
  else{P=makePlayer(0,PSTART[0],PSTART[1],-Math.PI/2,hearts);PL=[P]}rockReqK=[false,false];
  enemies=[];bullets=[];parts=[];marks=[];pickups=[];resetFx();spawning=[];queue=waveFor(level);if(mode==='coop')queue=queue.concat(waveFor(level).slice(0,Math.ceil(level/2)+1));
+ // gekochte spullen uit de winkel
+ for(const pl of PL){pl.ty=Object.assign({},pl.ty,{spd:pl.ty.spd*Math.min(1.75,1+.15*shop.up.motor),cd:pl.ty.cd*Math.max(.35,Math.pow(.85,shop.up.kanon)),dmg:1+.5*shop.up.kanon,bspd:pl.ty.bspd*(1+.06*shop.up.kanon)});
+  if(shop.next.schild)pl.pw.schild=30;if(shop.next.turbo)pl.pw.turbo=20;if(shop.next.kist){const k=WKEYS[Math.floor(Math.random()*WKEYS.length)];pl.wpn={k,ammo:WEAPONS[k].ammo}}}
+ shop.next={};allies=[];for(let i=0;i<shop.allies;i++)allies.push(makeAlly(PSTART[0]+(i?-1:1)*(mode==='coop'?150:80),PSTART[1]-6));
  flowT=0;spawnT=.5;
  hud();state='intro';introT=2.4;
  {const nw=UNLOCK.find(u=>u[1]===level&&level>1);$('count').innerHTML=`Level ${level}`+(level%5===0?'<br><span style="font-size:48px">Pas op: eindbaas!</span>':'')+(nw?`<br><span style="font-size:40px;color:${TYPES[nw[0]].col}">Nieuw: de ${KLEUR[nw[0]]} tank!</span>`:'')}$('count').classList.remove('hide');
@@ -484,7 +544,7 @@ function collideWalls(t){
    if(d<t.r){if(d<.01){t.y-=1;continue}t.x+=dx/d*(t.r-d);t.y+=dy/d*(t.r-d)}}
   t.x=Math.max(t.r,Math.min(W-t.r,t.x));t.y=Math.max(t.r,Math.min(H-t.r,t.y))}
 }
-function collideTanks(){const all=[...PL,...enemies,...dinos].filter(t=>t&&!t.dead);
+function collideTanks(){const all=[...PL,...allies,...enemies,...dinos].filter(t=>t&&!t.dead);
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;
   if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}}
 
@@ -502,7 +562,7 @@ function moveTank(t,fw,dt){const sp=t.ty.spd*(t.pw&&t.pw.turbo>0?1.5:1)*fw*slowA
 
 function fire(t){const ty=t.ty,isP=!!t.team,angs=(isP&&t.pw.drie>0)||ty.triple?[-.2,0,.2]:[0];
  for(const da of angs){const a=t.a+da,L=t.r+8;
-  bullets.push({x:t.x+Math.cos(a)*L,y:t.y+Math.sin(a)*L,vx:Math.cos(a)*ty.bspd,vy:Math.sin(a)*ty.bspd,team:isP?t.team:'e',bounce:ty.bounce,life:3,r:isP?5:4.5,big:ty.triple})}
+  bullets.push({x:t.x+Math.cos(a)*L,y:t.y+Math.sin(a)*L,vx:Math.cos(a)*ty.bspd,vy:Math.sin(a)*ty.bspd,team:isP?t.team:'e',bounce:ty.bounce,life:3,r:isP?5:4.5,big:ty.triple,dmg:ty.dmg||1})}
  t.kick=1;parts.push({x:t.x+Math.cos(t.a)*(t.r+12),y:t.y+Math.sin(t.a)*(t.r+12),vx:0,vy:0,life:.12,max:.12,r:14,col:'#fff3b0'});
  isP?sfx.shot():sfx.eshot()}
 
@@ -524,8 +584,8 @@ function blast(x,y,team){megaBoom();shake=Math.max(shake,20);
  for(const b of bullets)if(foe(b.team,team)&&b.kind!=='rock'&&Math.hypot(b.x-x,b.y-y)<110)b.life=0}
 // ================= WAPENKISTEN =================
 let dinos=[],dinoT=3,crates=[],crateT=3,mines=[],holes=[],strikes=[],planes=[],bolts=[],beams=[],rings=[];
-function resetFx(){dinos=[];dinoT=3;bushHp={};crates=[];crateT=3;mines=[];holes=[];strikes=[];planes=[];bolts=[];beams=[];rings=[]}
-function targets(team){return[...(team!=='e'?enemies:[]),...PL.filter(pl=>foe(pl.team,team)),...(team!=='dino'?dinos:[])].filter(t=>!t.dead)}
+function resetFx(){allies=[];dinos=[];dinoT=3;bushHp={};crates=[];crateT=3;mines=[];holes=[];strikes=[];planes=[];bolts=[];beams=[];rings=[]}
+function targets(team){return[...(team!=='e'?enemies:[]),...PL.filter(pl=>foe(pl.team,team)),...allies.filter(a=>foe(a.team,team)),...(team!=='dino'?dinos:[])].filter(t=>!t.dead)}
 function damage(t,d,team){if(t.dead)return;if(t.dino){hitDino(t,d,team);return}if(t.team)hitPlayer(t,d>=1?Math.min(2,Math.max(1,Math.round(d*.7))):d);else hitEnemy(t,d)}
 function breakBricks(x,y,r){for(let rr_=0;rr_<ROWS;rr_++)for(let c=0;c<COLS;c++){const i=idx(c,rr_);if(grid[i]===1&&Math.hypot((c+.5)*T-x,(rr_+.5)*T-y)<r){grid[i]=0;debris((c+.5)*T,(rr_+.5)*T,'#9a4530',12);flowT=0}}}
 const FWC=['#ff4fd8','#4fd8ff','#ffe14f','#7dff4f','#ff6a4f','#b04fff'];
@@ -603,7 +663,7 @@ function updateDinos(dt){
  dinoT-=dt;const maxD=mode==='duel'?2:Math.min(3,1+Math.floor(level/2));
  if(dinoT<=0){dinoT=12;if(dinos.length<maxD)spawnDino()}
  for(const d of dinos){if(d.dead)continue;const ty=d.ty;d.cd-=dt;d.flash=Math.max(0,d.flash-dt);d.jaw=Math.max(0,d.jaw-dt);if(d.angry>0)d.angry-=dt;
-  let prey=null,pd=d.angry>0?ty.see*2:ty.see;for(const t of[...PL,...enemies])if(!t.dead){const q=Math.hypot(t.x-d.x,t.y-d.y);if(q<pd){pd=q;prey=t}}
+  let prey=null,pd=d.angry>0?ty.see*2:ty.see;for(const t of[...PL,...allies,...enemies])if(!t.dead){const q=Math.hypot(t.x-d.x,t.y-d.y);if(q<pd){pd=q;prey=t}}
   let want,sp;
   if(prey){if(!d.chase){d.chase=true;roar(d.type==='trex')}want=Math.atan2(prey.y-d.y,prey.x-d.x);sp=ty.spd;
    if(pd<d.r+prey.r+10){sp=0;if(d.cd<=0&&Math.abs(angDiff(d.a,want))<.6){d.cd=ty.cd;d.jaw=.3;shake=Math.max(shake,6);nz(.15,700,.7,'bandpass');tone(180,60,.18,.45,'square');debris(prey.x,prey.y,'#fff',8);damage(prey,ty.bite,'dino')}}}
@@ -692,6 +752,7 @@ function hitPlayer(pl,dmg=1){if(pl.inv>0||pl.dead)return;
  const nm=two()?NAMES[pl.pid]+': ':'';
  if(pl.pw.schild>0){pl.pw.schild=0;sfx.shield();showMsg(nm+'Schild weg!');pl.inv=.6;return}
  pl.hearts-=dmg;pl.flash=.2;shake=Math.max(shake,dmg>=1?12:2);
+ if(pl.ally&&pl.hearts<=.01){pl.dead=true;explode(pl.x,pl.y,false);shop.allies=Math.max(0,shop.allies-1);showMsg('Je hulptankje is kapot!',2000);return}
  if(pl.hearts<=.01){pl.hearts=0;pl.dead=true;explode(pl.x,pl.y,true);if(mode!=='duel'&&PL.every(q=>q.dead))sfx.lose();if(state==='play'&&(mode==='duel'||PL.every(q=>q.dead))){state='over';endT=2.2}else if(mode==='coop')showMsg(NAMES[pl.pid]+' is kapot! Hij komt het volgende level terug.',3500)}
  else if(dmg>=1){sfx.hurt();pl.inv=mode==='duel'?.8:2}else if(Math.random()<.3)sfx.hit();
  hud()}
@@ -730,7 +791,7 @@ function update(dt){clock+=dt;
  // computer-tanks
  flowT-=dt;if(mode!=='duel'&&flowT<=0&&P){computeFlow();flowT=.3}
  for(const e of enemies){if(e.dead)continue;e.cd-=dt;
-  let P=PL[0];for(const pl of PL)if(!pl.dead&&(P.dead||Math.hypot(pl.x-e.x,pl.y-e.y)<Math.hypot(P.x-e.x,P.y-e.y)))P=pl;
+  let P=PL[0];for(const pl of[...PL,...allies])if(!pl.dead&&(P.dead||Math.hypot(pl.x-e.x,pl.y-e.y)<Math.hypot(P.x-e.x,P.y-e.y)))P=pl;
   const pHidden=tileAt(P.x,P.y)===4,dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);
   const sees=!P.dead&&d<720&&(!pHidden||d<130)&&clearLine(e.x,e.y,P.x,P.y);
   // verdedigen tegen dino's: een dino dichtbij gaat voor
@@ -757,6 +818,7 @@ function update(dt){clock+=dt;
   // vast? draai een willekeurige kant op
   e.stuckT+=dt;if(e.stuckT>1){if(fw&&Math.hypot(e.x-e.lastX,e.y-e.lastY)<6){e.wander=.7;e.wa=Math.random()*7;e.tgt=-1}e.stuckT=0;e.lastX=e.x;e.lastY=e.y}
  }
+ updateAllies(dt);
  collideTanks();
  // kogels
  updateFx(dt);
@@ -789,7 +851,7 @@ function update(dt){clock+=dt;
  bullets=bullets.filter(b=>b.life>0);enemies=enemies.filter(e=>!e.dead);
  // power-ups
  for(const p of pickups){p.life-=dt;for(const P of PL)if(p.life>0&&!P.dead&&Math.hypot(P.x-p.x,P.y-p.y)<P.r+18){p.life=0;sfx.pick();const pw=P.pw,nm=two()?NAMES[P.pid]+': ':'';
-  if(p.k==='hart'){P.hearts=Math.min(5,Math.ceil(P.hearts-.01)+1);showMsg(nm+'Extra hartje!')}
+  if(p.k==='hart'){P.hearts=Math.min(maxH(),Math.ceil(P.hearts-.01)+1);showMsg(nm+'Extra hartje!')}
   else if(p.k==='schild'){pw.schild=12;showMsg(nm+'Schild! Eén schot houdt hij tegen.')}
   else if(p.k==='drie'){pw.drie=10;showMsg(nm+'3 kogels tegelijk!')}
   else{pw.turbo=8;showMsg(nm+'Turbo! Sneller rijden en schieten.')}hud()}}
@@ -837,7 +899,7 @@ function drawTank(t){ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);const s=t
  ctx.fillStyle=fl?'#fff':t.ty.col;ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.stroke();
  if(t.team){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill()}
  ctx.restore();
- if(t.team&&two()){const w=36;ctx.fillStyle='#000a';ctx.fillRect(t.x-w/2,t.y-t.r-14,w,6);ctx.fillStyle=t.ty.col;ctx.fillRect(t.x-w/2,t.y-t.r-14,w*t.hearts/5,6)}
+ if(t.team&&two()&&!t.ally){const w=36;ctx.fillStyle='#000a';ctx.fillRect(t.x-w/2,t.y-t.r-14,w,6);ctx.fillStyle=t.ty.col;ctx.fillRect(t.x-w/2,t.y-t.r-14,w*t.hearts/5,6)}
  if(t.maxHp>1&&!t.team){const w=t.r*1.6;ctx.fillStyle='#000a';ctx.fillRect(t.x-w/2,t.y-t.r-12,w,6);ctx.fillStyle='#ff4f6b';ctx.fillRect(t.x-w/2,t.y-t.r-12,w*t.hp/t.maxHp,6)}}
 const PICK={schild:['🛡','#5fd3ff'],drie:['3×','#ffd23f'],hart:['❤','#ff4f6b'],turbo:['⚡','#a0ff6b']};
 function draw(){
@@ -864,6 +926,7 @@ function draw(){
  drawGroundFx();
  for(const d of dinos)drawDino(d);
  for(const e of enemies)drawTank(e);
+ for(const a of allies){if(!(a.inv>0&&Math.floor(clock*12)%2))drawTank(a);const w=26;ctx.fillStyle='#000a';ctx.fillRect(a.x-w/2,a.y-a.r-12,w,5);ctx.fillStyle='#7fd0ff';ctx.fillRect(a.x-w/2,a.y-a.r-12,w*a.hearts/3,5)}
  for(const P of PL){if(P.dead)continue;if(!(P.inv>0&&Math.floor(clock*12)%2))drawTank(P);
   if(P.pw.schild>0){ctx.strokeStyle=`rgba(95,211,255,${.5+.3*Math.sin(clock*8)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+10,0,7);ctx.stroke()}}
  for(const b of bullets){if(b.kind==='rock'){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);
@@ -898,15 +961,15 @@ function loop(now){const raw=Math.min(.05,(now-last)/1000);last=now;const dt=raw
  if(state==='over'){endT-=raw;if(endT<=0){state='mid';mode==='duel'?roundDone():gameOver()}}
  engineUpdate();draw();requestAnimationFrame(loop)}
 
-function levelDone(){sfx.win();const nh=pl=>pl.dead?2:Math.min(5,Math.ceil(pl.hearts-.01)+1);let bonus=PL.some(pl=>!pl.dead&&pl.hearts<5);
+function levelDone(){sfx.win();const nh=pl=>pl.dead?2:Math.min(maxH(),Math.ceil(pl.hearts-.01)+1);let bonus=PL.some(pl=>!pl.dead&&pl.hearts<maxH());
  hearts=nh(PL[0]);if(PL[1])hearts2=nh(PL[1]);PL.forEach((pl,i)=>{pl.hearts=i?hearts2:hearts});hud();
  $('midTitle').textContent='Level gehaald!';$('midTitle').style.color='#2a9d5a';
- $('midText').textContent=`Je hebt level ${level} uitgespeeld. Punten: ${score}.`+(bonus?(two()?' Jullie krijgen een extra hartje!':' Je krijgt een extra hartje!'):'')+(mode==='coop'&&PL.some(pl=>pl.dead)?' Wie kapot was, doet weer mee.':'');
- $('midGo').textContent='Volgende level';$('midMenu').classList.add('hide');$('mid').classList.remove('hide');saveBest(level)}
+ $('midText').textContent=`Je hebt level ${level} uitgespeeld. Punten: ${score}.`+(bonus?(two()?' Jullie krijgen een extra hartje!':' Je krijgt een extra hartje!'):'')+(mode==='coop'&&PL.some(pl=>pl.dead)?' Wie kapot was, doet weer mee.':'')+` In de winkel kun je je punten uitgeven.`;
+ $('midGo').textContent='Volgende level';$('midMenu').classList.add('hide');$('midShop').classList.remove('hide');$('mid').classList.remove('hide');saveBest(level)}
 function gameOver(){saveBest(level-1);sbQ=[{l:dif,v:score,x:'level '+level+(mode==='coop'?' · samen':''),label:mode==='coop'?'Samen gespeeld: typ allebei jullie namen':''}];$('sbSave').classList.remove('hide');
  $('midTitle').textContent='Game over';$('midTitle').style.color='#e63946';
  $('midText').textContent=(mode==='coop'?'Jullie kwamen':'Je kwam')+` tot level ${level} met ${score} punten.`;$('midGo').textContent='Probeer level '+level+' opnieuw';
- $('midMenu').classList.remove('hide');$('mid').classList.remove('hide')}
+ $('midMenu').classList.remove('hide');$('midShop').classList.add('hide');$('mid').classList.remove('hide')}
 const SB=Scorebord({key:'tanks-scorebord',fmt:v=>v+' punten',levels:{easy:'Easy',medium:'Medium',hard:'Hard'},note:'Punten die je haalt tegen de computer (alleen of samen). Hoe meer, hoe beter!'});
 let sbQ=[];$('sbBtn').onclick=()=>SB.open(null,null,null,dif);
 $('sbSave').onclick=()=>SB.offer(sbQ,n=>{if(n)$('sbSave').classList.add('hide')});
@@ -917,7 +980,7 @@ function startRound(){
  PL=[makePlayer(0,PSTART[0],PSTART[1],-Math.PI/2,5),makePlayer(1,SPAWNS[1][0],SPAWNS[1][1],Math.PI/2,5)];P=PL[0];
  enemies=[];bullets=[];parts=[];marks=[];pickups=[];resetFx();spawning=[];queue=[];pickT=4;rockReqK=[false,false];
  hud();state='intro';introT=1.8;$('count').innerHTML=`Ronde ${round}<br><span style="font-size:40px">Blauw begint onder, Rood boven</span>`;$('count').classList.remove('hide');sfx.beep(660)}
-function roundDone(){const a=!PL[0].dead,b=!PL[1].dead;let txt='Gelijkspel!',col='#555';
+function roundDone(){$('midShop').classList.add('hide');const a=!PL[0].dead,b=!PL[1].dead;let txt='Gelijkspel!',col='#555';
  if(a&&!b){wins[0]++;txt='Blauw wint deze ronde!';col='#2d7cf6'}else if(b&&!a){wins[1]++;txt='Rood wint deze ronde!';col='#e63946'}
  hud();sfx.win();
  if(wins[0]>=3||wins[1]>=3){const w=wins[0]>=3?0:1;matchOver=true;$('midTitle').textContent=NAMES[w]+' wint!';$('midTitle').style.color=w?'#e63946':'#2d7cf6';
@@ -925,12 +988,14 @@ function roundDone(){const a=!PL[0].dead,b=!PL[1].dead;let txt='Gelijkspel!',col
  else{$('midTitle').textContent=txt;$('midTitle').style.color=col;$('midText').textContent=`Stand: Blauw ${wins[0]} – ${wins[1]} Rood. Wie het eerst 3 rondes wint, wint het spel.`;
   $('midGo').textContent='Volgende ronde';$('midMenu').classList.add('hide')}
  $('mid').classList.remove('hide')}
+$('midShop').onclick=()=>{$('mid').classList.add('hide');renderShop();$('shop').classList.remove('hide')};
+$('shopGo').onclick=()=>{$('shop').classList.add('hide');$('midGo').onclick()};
 $('midGo').onclick=()=>{audioStart();$('mid').classList.add('hide');$('sbSave').classList.add('hide');
  if(mode==='duel'){if(matchOver){wins=[0,0];round=1;matchOver=false}else round++;startRound();return}
  if(P&&PL.every(pl=>pl.dead)){hearts=hearts2=DIF[dif].hearts;score=Math.floor(score/2)}else level++;startLevel()};
 $('midMenu').onclick=()=>{$('mid').classList.add('hide');$('sbSave').classList.add('hide');$('menu').classList.remove('hide');state='menu';P=null;PL=[];grid=genLevel(1);for(let i=0;i<grid.length;i++)bhp[i]=grid[i]===1?2:0;enemies=[];bullets=[];pickups=[];hud()};
 $('start').onclick=()=>{audioStart();$('menu').classList.add('hide');
- if(mode==='duel'){wins=[0,0];round=1;matchOver=false;startRound()}else{level=1;score=0;hearts=hearts2=DIF[dif].hearts;startLevel()}};
+ if(mode==='duel'){wins=[0,0];round=1;matchOver=false;startRound()}else{level=1;score=0;resetShop();hearts=hearts2=DIF[dif].hearts;startLevel()}};
 const MODEINFO={coop:['Samen op één iPad tegen de computertanks: Blauw gebruikt de knoppen links, Rood de knoppen rechts. Jullie kunnen elkaar niet raken.','Op de computer: Blauw = W A S D + F G H, Rood = pijltjes + J K L'],cpu:['Schiet alle computertanks kapot. Elk level wordt moeilijker!','Op de computer: pijltjes om te rijden, spatie = kanon, X = minigun, R = raket'],
  duel:['Tegen elkaar op één iPad: Blauw gebruikt de knoppen links, Rood de knoppen rechts. Wie het eerst 3 rondes wint, wint!','Op de computer: Blauw = W A S D + F G H, Rood = pijltjes + J K L']};
 function setMode(m){mode=m;document.body.classList.toggle('duel',m!=='cpu');$('c2').classList.toggle('hide',m==='cpu');

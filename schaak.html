@@ -109,6 +109,7 @@ a.home{color:#4b43b0;font-weight:700}
  <div id="help"></div>
 </div>
 <div id="banner">Schaak!</div>
+<canvas id="party" style="position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none"></canvas>
 
 <div id="fight" class="hide"><div id="stage"><div class="mon" id="fA"></div><div class="mon" id="fD"></div><div id="fx"></div></div><div id="ftitle"></div><div id="fatk"></div><div id="fskip">Tik om over te slaan</div></div>
 
@@ -119,7 +120,7 @@ a.home{color:#4b43b0;font-weight:700}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Schaakmonsters</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 4px">versie 1.4 · 13-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 4px">versie 1.5 · 16-12-2026</div>
   <div class="heroes" id="heroes"></div>
   <p class="small" style="margin:0 0 6px">Tegen wie speel je?</p>
   <div class="row"><button class="opt" data-mode="cpu">Tegen de computer</button><button class="opt" data-mode="pvp">Met z'n tweeën</button></div>
@@ -515,7 +516,39 @@ function appear(d){
  for(let i=0;i<9;i++){const a=Math.PI*2*i/9,e=document.createElement('div');e.className='tstar';e.innerHTML=starSvg(sz,i%2?'#fff6a0':'#ffe14d');tr.appendChild(e);
   e.animate([{transform:`translate(${cx}px,${cy}px) translate(-50%,-50%) scale(.3)`,opacity:1},{transform:`translate(${cx+Math.cos(a)*r.width*.9}px,${cy+Math.sin(a)*r.width*.9}px) translate(-50%,-50%) rotate(200deg) scale(1)`,opacity:0}],{duration:800,easing:'ease-out'}).finished.then(()=>e.remove())}
  SND.pop()}
-function cheer(c,party){const tr=$('trib'+c);if(!G.caps[c].length)return;
+/* ===== FEEST: 50% kans op vuurwerk, 50% kans op confetti ===== */
+const PC=$('party'),PX=PC.getContext('2d');let PT=[],PRUN=false;
+const PCOL=['#ff2e7e','#ffe14d','#4fb3ff','#7be05b','#ff8a00','#b79cff','#fff'];
+function celebrate(r,big){
+ const dpr=Math.min(2,devicePixelRatio||1);PC.width=innerWidth*dpr;PC.height=innerHeight*dpr;PX.setTransform(dpr,0,0,dpr,0,0);
+ if(Math.random()<.5){// vuurwerk
+  const n=big?12:3;
+  for(let i=0;i<n;i++){const x=r.left+r.width*(.15+Math.random()*.7),ty=r.top+r.height*(.1+Math.random()*.35),d=i*(big?380:300);
+   PT.push({k:'rocket',x,y:r.top+r.height,ty,vy:-(r.height*.028+6),c:PCOL[i%6],wait:d/16,big});
+   setTimeout(()=>{if(mute)return;tn(.45,{f:[500,1800],vol:.06});setTimeout(()=>{nz(.6,{type:'lowpass',f1:1500,f2:150,vol:.45});crackle(.6,14,.18,.15)},420)},d)}}
+ else{// confetti
+  const n=big?300:70;
+  for(let i=0;i<n;i++)PT.push({k:'conf',x:r.left+Math.random()*r.width,y:r.top-Math.random()*(big?r.height*.6:r.height*.3),vx:(Math.random()-.5)*2,vy:1.5+Math.random()*2.5,a:Math.random()*6,va:(Math.random()-.5)*.3,w:6+Math.random()*6,h:4+Math.random()*4,c:PCOL[i%PCOL.length],ph:Math.random()*6,end:r.top+r.height+20});
+  if(!mute){nz(.15,{f1:2500,f2:800,q:1,vol:.4,att:.001});sparkles(6,.05)}}
+ if(!PRUN){PRUN=true;requestAnimationFrame(ptick)}}
+function ptick(){
+ PX.clearRect(0,0,innerWidth,innerHeight);const nx=[];
+ for(const p of PT){
+  if(p.k==='rocket'){if(p.wait>0){p.wait--;nx.push(p);continue}
+   p.y+=p.vy;PX.fillStyle='#fff6a0';PX.beginPath();PX.arc(p.x,p.y,3,0,7);PX.fill();
+   if(p.y<=p.ty){const m=p.big?80:46,sp=p.big?1.8:1;for(let i=0;i<m;i++){const a=Math.PI*2*i/m,v=(2.5+Math.random()*3.5)*sp;nx.push({k:'spark',x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:70+Math.random()*30,c:Math.random()<.25?'#fff':p.c,rr:p.big?3.6:2.6})}}
+   else nx.push(p)}
+  else if(p.k==='spark'){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.06;p.life--;
+   PX.globalAlpha=Math.max(0,Math.min(1,p.life/30));PX.fillStyle=p.c;PX.beginPath();PX.arc(p.x,p.y,p.rr,0,7);PX.fill();PX.globalAlpha=1;
+   if(p.life>0)nx.push(p)}
+  else{p.ph+=.08;p.x+=p.vx+Math.sin(p.ph)*1.2;p.y+=p.vy;p.a+=p.va;
+   PX.save();PX.translate(p.x,p.y);PX.rotate(p.a);PX.scale(1,Math.abs(Math.cos(p.ph*2))+.2);PX.fillStyle=p.c;PX.fillRect(-p.w/2,-p.h/2,p.w,p.h);PX.restore();
+   if(p.y<p.end)nx.push(p)}}
+ PT=nx;
+ if(PT.length)requestAnimationFrame(ptick);else{PRUN=false;PX.clearRect(0,0,innerWidth,innerHeight)}}
+function cheer(c,party){const tr=$('trib'+c);
+ if(party)celebrate({left:0,top:0,width:innerWidth,height:innerHeight},true);// alleen bij winnen
+ if(!G.caps[c].length)return;
  tr.classList.remove('cheer');void tr.offsetWidth;tr.classList.add(party?'party':'cheer');
  SND.crowd();const ks=G.caps[c].slice(-3);ks.forEach((p,i)=>setTimeout(()=>cry(MON[p]),200+i*250));
  if(!party)setTimeout(()=>tr.classList.remove('cheer'),2000)}
@@ -743,7 +776,7 @@ async function fight(ap,dp,tsq,fsq){
 FT.addEventListener('click',()=>{if(abRes){ab=true;abRes()}});
 
 render();defaultHelp();
-window.__G=G;window.__snd=()=>{for(const k in CRY){CRY[k]();STEP[k]()}for(const k in SND)SND[k]();ouch();return 'ok'};window.__fight=fight;window.__legal=legal;window.__make=make;window.__cpu=cpuPick;window.__start=startPos;
+window.__G=G;window.__cel=(f)=>{const r=Math.random;let q=0;Math.random=()=>q++===0?(f?.1:.9):r();try{celebrate({left:0,top:0,width:innerWidth,height:innerHeight},true)}finally{Math.random=r}};window.__snd=()=>{for(const k in CRY){CRY[k]();STEP[k]()}for(const k in SND)SND[k]();ouch();return 'ok'};window.__fight=fight;window.__legal=legal;window.__make=make;window.__cpu=cpuPick;window.__start=startPos;
 }
 </script>
 </body>

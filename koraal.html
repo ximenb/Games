@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;background:#0b3b5c;overflow:hidden;font-family:'B
  <div id="lootW2" style="background:rgba(8,40,63,.75);border-radius:14px;padding:4px 12px;font-weight:800;font-size:18px"></div>
 </div>
 <button class="btn hide" id="upBtn">⬆️ Naar de boot</button>
-<div id="dHint" class="hide">Sleep met je vinger om te zwemmen. Pak de gloeiende koraalstukjes!</div>
+<div id="dHint" class="hide">Sleep met je vinger om te zwemmen. Pak de gloeiende koraalstukjes! Naar links wordt het dieper, met zeldzamer koraal.</div>
 
 <div id="dEnd" class="ov hide"><div class="card" id="dEndCard"></div></div>
 <div id="modal" class="ov hide"></div>
@@ -105,7 +105,7 @@ html,body{margin:0;height:100%;background:#0b3b5c;overflow:hidden;font-family:'B
 <div id="menu" class="ov">
  <div class="card">
   <h1>Koraal Duiken</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 6px">versie 1.5 · 18-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 6px">versie 1.7 · 18-12-2026</div>
   <p>Duik naar koraalstukjes, laat ze weer groeien, verkoop ze en maak je eigen aquarium vol vissen!</p>
   <p class="small">Hoe moeilijk?</p>
   <div class="row">
@@ -259,15 +259,15 @@ textarea.sb-in{resize:none;height:64px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id),rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
-const TYPES=['rood','geel','blauw','roze','paars','oranje','groen','turkoois'];
-const SHAPE={rood:'br',geel:'tube',blauw:'dome',roze:'fan',paars:'br',oranje:'tube',groen:'dome',turkoois:'fan'};
-const WT=[.24,.17,.13,.09,.1,.09,.09,.09];
+const TYPES=['rood','geel','blauw','roze','paars','oranje','groen','turkoois','wit','lila','goud','karmijn'];
+const SHAPE={rood:'br',geel:'tube',blauw:'dome',roze:'fan',paars:'br',oranje:'tube',groen:'dome',turkoois:'fan',wit:'br',lila:'tube',goud:'dome',karmijn:'fan'};
+const WT=[.24,.17,.13,.09,.1,.09,.09,.09,.06,.06,.05,.05];
 const pickType=()=>{let r=rnd();for(let i=0;i<TYPES.length;i++){if(r<WT[i])return TYPES[i];r-=WT[i]}return 'rood'};
 const zero=()=>Object.fromEntries(TYPES.map(t=>[t,0]));
-const CN={rood:'Rood vuurkoraal',geel:'Geel buiskoraal',blauw:'Blauw hersenkoraal',roze:'Roze waaierkoraal',paars:'Paars geweikoraal',oranje:'Oranje orgelkoraal',groen:'Groen kelkkoraal',turkoois:'Turkoois schelpkoraal'};
-const COL={rood:['#ff6a57','#c2322d'],geel:['#ffd23f','#d9a21b'],blauw:['#4aa8ff','#2a6fc9'],roze:['#ff8fd0','#d9559f'],paars:['#b583ff','#7a4bc9'],oranje:['#ff9a3c','#c4641a'],groen:['#5fe08a','#2e9c5e'],turkoois:['#3fe0d0','#1c9a98']};
-const BASE={rood:10,geel:16,blauw:24,roze:34,paars:45,oranje:60,groen:80,turkoois:110};
-const GROW={rood:20,geel:30,blauw:45,roze:60,paars:70,oranje:85,groen:100,turkoois:120};
+const CN={rood:'Rood vuurkoraal',geel:'Geel buiskoraal',blauw:'Blauw hersenkoraal',roze:'Roze waaierkoraal',paars:'Paars geweikoraal',oranje:'Oranje orgelkoraal',groen:'Groen kelkkoraal',turkoois:'Turkoois schelpkoraal',wit:'Wit geweikoraal',lila:'Lila orgelkoraal',goud:'Goud hersenkoraal',karmijn:'Karmijn waaierkoraal'};
+const COL={rood:['#ff6a57','#c2322d'],geel:['#ffd23f','#d9a21b'],blauw:['#4aa8ff','#2a6fc9'],roze:['#ff8fd0','#d9559f'],paars:['#b583ff','#7a4bc9'],oranje:['#ff9a3c','#c4641a'],groen:['#5fe08a','#2e9c5e'],turkoois:['#3fe0d0','#1c9a98'],wit:['#f3f1e6','#b5b09a'],lila:['#d79bff','#9a55c9'],goud:['#f0c04a','#a87818'],karmijn:['#ff4d6d','#b3203f']};
+const BASE={rood:10,geel:16,blauw:24,roze:34,paars:45,oranje:60,groen:80,turkoois:110,wit:130,lila:150,goud:190,karmijn:240};
+const GROW={rood:20,geel:30,blauw:45,roze:60,paars:70,oranje:85,groen:100,turkoois:120,wit:90,lila:100,goud:120,karmijn:140};
 const PEARL=12;
 const FISH=[
  {id:'clown',n:'Clownvis',p:40,c:'#ff8a1f',c2:'#ff6a00',sh:'fish',s:1,stripes:1},
@@ -679,7 +679,9 @@ function drawKwek(t){
 
 /* ---------- duiken ---------- */
 let D=null,ptr=null;const W=3200,H=1800;
-const seabed=x=>1500+Math.sin(x*.0035)*110+Math.sin(x*.012+1)*45;
+const seabed=x=>480+Math.pow(1-clamp(x/W,0,1),1.15)*1180+Math.sin(x*.0035)*45+Math.sin(x*.012+1)*22,BOATX=W-380;
+const deepF=x=>clamp((seabed(x)-480)/1180,0,1);
+function pickTypeAt(d){const w=WT.map((v,i)=>v*(i<4?1.35-d*.95:.15+d*2.3)),tot=w.reduce((a,b)=>a+b,0);let r=rnd()*tot;for(let i=0;i<w.length;i++){if(r<w[i])return TYPES[i];r-=w[i]}return 'rood'}
 const dv=$('dive');
 dv.addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY};try{dv.setPointerCapture(e.pointerId)}catch(_){}if(D&&D.hint){D.hint=0;$('dHint').classList.add('hide')}e.preventDefault()});
 dv.addEventListener('pointermove',e=>{if(ptr){ptr.x=e.clientX;ptr.y=e.clientY}});
@@ -687,16 +689,15 @@ dv.addEventListener('pointermove',e=>{if(ptr){ptr.x=e.clientX;ptr.y=e.clientY}})
 const KEYS={};addEventListener('keydown',e=>{KEYS[e.key.toLowerCase()]=1;if(D&&D.hint){D.hint=0;$('dHint').classList.add('hide')}});addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0});
 function startDive(){
  const d=DIF[dif],items=[];
- const pickT=pickType;
- for(let i=0;i<20;i++){const x=500+rnd()*(W-650);items.push({k:'stek',t:pickT(),x,y:seabed(x)-14,ph:rnd()*9})}
- for(let i=0;i<6;i++){const x=500+rnd()*(W-650);items.push({k:'parel',x,y:350+rnd()*(seabed(x)-500),ph:rnd()*9})}
- for(let i=0;i<5;i++){const x=600+rnd()*(W-800);items.push({k:'bub',x,y:300+rnd()*(seabed(x)-450),ph:rnd()*9})}
- const jel=[];for(let i=0;i<d.jelly;i++){const x=750+rnd()*(W-900);jel.push({bx:x,by:350+rnd()*(seabed(x)-650),ph:rnd()*9,x,y:0})}
- const deco=[];for(let x=0;x<W;x+=110+rnd()*100)deco.push({x,t:TYPES[Math.floor(rnd()*TYPES.length)],h:50+rnd()*90,ph:rnd()*9});
- const bg=[];for(let i=0;i<14;i++)bg.push({x:rnd()*W,y:250+rnd()*1000,v:30+rnd()*50,f:FISH[Math.floor(rnd()*3)],dir:rnd()<.5?-1:1,ph:rnd()*9});
+  for(let i=0;i<36;i++){const x=150+rnd()*(W-400);items.push({k:'stek',t:pickTypeAt(deepF(x)),x,y:seabed(x)-14,ph:rnd()*9})}
+ for(let i=0;i<6;i++){const x=150+rnd()*(W-500);items.push({k:'parel',x,y:120+rnd()*Math.max(60,seabed(x)-260),ph:rnd()*9})}
+ for(let i=0;i<5;i++){const x=150+rnd()*(W-600);items.push({k:'bub',x,y:120+rnd()*Math.max(60,seabed(x)-300),ph:rnd()*9})}
+ const jel=[];for(let i=0;i<d.jelly;i++){const x=300+rnd()*(W-900);jel.push({bx:x,by:200+rnd()*Math.max(60,seabed(x)-550),ph:rnd()*9,x,y:0})}
+ const deco=[];for(let x=0;x<W;x+=45+rnd()*55)deco.push({x,t:TYPES[Math.floor(rnd()*TYPES.length)],h:50+rnd()*110,ph:rnd()*9});
+ const bg=[];for(let i=0;i<14;i++){const bx0=rnd()*W;bg.push({x:bx0,y:100+rnd()*Math.max(50,seabed(bx0)-250),v:30+rnd()*50,f:FISH[Math.floor(rnd()*3)],dir:rnd()<.5?-1:1,ph:rnd()*9});}
  const R2=rngS(77+Math.floor(rnd()*999)),rocks=[],grass=[],speck=[],snow=[];for(let x=60;x<W;x+=160+R2()*220)rocks.push({x,w:40+R2()*90,h:30+R2()*60,sink:12+R2()*20,seed:Math.floor(R2()*1000)});for(let x=30;x<W;x+=90+R2()*140)grass.push({x,n:5+Math.floor(R2()*6),h:60+R2()*80,seed:Math.floor(R2()*1000)});for(let i=0;i<1100;i++){const x=R2()*W;speck.push({x,y:seabed(x)+4+R2()*180,s:1.5+R2()*3,d:R2()<.5})}for(let i=0;i<120;i++)snow.push({x:R2()*W,y:R2()*1800,r:1+R2()*2,v:.3+R2(),ph:R2()*9});
- D={rocks,grass,speck,snow,x:330,y:70,vx:0,vy:0,dir:1,air:airMax(),aMax:airMax(),t:0,items,jel,deco,bg,bub:[],pop:[],loot:Object.assign(zero(),{parel:0}),inv:0,hint:1,auto:false,end:null,camX:0,camY:0,sc:1,
-  shark:d.shark?{x:W-700,y:900,dir:-1,chase:0}:null};
+ D={rocks,grass,speck,snow,x:BOATX,y:70,vx:0,vy:0,dir:1,air:airMax(),aMax:airMax(),t:0,items,jel,deco,bg,bub:[],pop:[],loot:Object.assign(zero(),{parel:0}),inv:0,hint:1,auto:false,end:null,camX:0,camY:0,sc:1,
+  shark:d.shark?{x:700,y:1000,dir:1,chase:0}:null};
  $('dive').classList.remove('hide');$('dHud').classList.remove('hide');$('upBtn').classList.remove('hide');$('dHint').classList.remove('hide');$('dEnd').classList.add('hide');$('app').classList.add('hide');
  sizeDive();updHud()}
 function sizeDive(){const d=Math.min(2,devicePixelRatio||1);dv.width=Math.round(innerWidth*d);dv.height=Math.round(innerHeight*d)}
@@ -723,7 +724,7 @@ function diveUpdate(dt){
   if(D.inv<=0&&Math.hypot(j.x-D.x,j.y-D.y)<48){D.air=Math.max(.01,D.air-5);D.inv=1.3;D.vx=(D.x>=j.x?1:-1)*450;D.vy=(D.y>=j.y?1:-1)*300;sHurt();pop(D.x,D.y-40,'au! -5 s')}}
  const sh=D.shark;if(sh){const dx=D.x-sh.x,dy=D.y-sh.y,dd=Math.hypot(dx,dy);
   if(dd<520){sh.chase=1;sh.x+=dx/dd*175*dt;sh.y+=dy/dd*175*dt;sh.dir=dx>0?1:-1}
-  else{sh.chase=0;sh.x+=sh.dir*130*dt;if(sh.x<900)sh.dir=1;if(sh.x>W-150)sh.dir=-1}
+  else{sh.chase=0;sh.x+=sh.dir*130*dt;if(sh.x<150)sh.dir=1;if(sh.x>W*.55)sh.dir=-1}
   sh.y=clamp(sh.y,150,seabed(sh.x)-60);
   if(D.inv<=0&&dd<70){D.air=Math.max(.01,D.air-10);D.inv=1.6;D.vx=(D.x>=sh.x?1:-1)*520;D.vy=-300;sHurt();pop(D.x,D.y-40,'HAAI! -10 s')}}
  for(const b of D.bg){b.x+=b.dir*b.v*dt;if(b.x<-50){b.x=W+50}if(b.x>W+50){b.x=-50}}
@@ -732,7 +733,7 @@ function diveUpdate(dt){
  for(const p of D.pop){p.t+=dt;p.y-=30*dt}D.pop=D.pop.filter(p=>p.t<1.3);
  updHud()}
 function updHud(){const p=D.air/D.aMax;$('airB').style.width=Math.round(p*100)+'%';$('airB').style.background=p<.25?'#ff5a4f':'#5ad1ff';
- $('lootW').innerHTML=TYPES.map(t=>`<span class="dot" style="background:${COL[t][0]};margin-left:6px"></span>${D.loot[t]}`).join('')+(D.loot.parel?` &nbsp;💎${D.loot.parel}`:'');
+ $('lootW').innerHTML=(TYPES.some(t=>D.loot[t])?TYPES.filter(t=>D.loot[t]).map(t=>`<span class="dot" style="background:${COL[t][0]};margin-left:6px"></span>${D.loot[t]}`).join(''):'Nog niets gevonden')+(D.loot.parel?` &nbsp;💎${D.loot.parel}`:'');
  $('lootW2').textContent='Diepte '+Math.max(0,Math.round(D.y/10))+' m'}
 function diveDraw(t){
  const c=dv.getContext('2d'),d=dv.width/innerWidth,vw=innerWidth,vh=innerHeight;D.sc=vh/900;const sc=D.sc;
@@ -754,7 +755,7 @@ function diveDraw(t){
  g=c.createLinearGradient(0,0,0,60);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x0,0,x1-x0,60);
  // lichtvlekken (caustics) vlak onder het oppervlak
  c.strokeStyle='rgba(255,255,255,.09)';c.lineWidth=3;for(let k=0;k<6;k++){c.beginPath();for(let x=x0;x<=x1;x+=24){const y=60+k*55+Math.sin(x*.012+t*.8+k*2)*14+Math.sin(x*.031-t*1.1)*6;x===x0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke()}
- drawBoat(c,330,Math.sin(t*1.5)*2);
+ drawBoat(c,BOATX,Math.sin(t*1.5)*2);
  // achtergrondvissen
  c.globalAlpha=.5;for(const b of D.bg)drawFish(c,b.f,b.x,b.y,b.dir,t+b.ph,.9);c.globalAlpha=1;
  // zeebodem: zand met korrels en rimpels
@@ -764,7 +765,7 @@ function diveDraw(t){
  for(const p of D.speck){if(p.x<x0||p.x>x1)continue;c.fillStyle=p.d?'rgba(60,45,20,.3)':'rgba(255,245,210,.3)';c.fillRect(p.x,p.y,p.s,p.s*.7)}
  c.strokeStyle='rgba(80,60,30,.22)';c.lineWidth=2;for(let k=0;k<3;k++){c.beginPath();for(let x=Math.floor(x0/30)*30;x<=x1+30;x+=30){const y=seabed(x)+26+k*22+Math.sin(x*.045+k)*3;x<=x0+30?c.moveTo(x,y):c.lineTo(x,y)}c.stroke()}
  for(const o of D.rocks)if(o.x>x0-150&&o.x<x1+150)drawRock(c,o.x,seabed(o.x)+o.sink,o.w,o.h,o.seed);
- c.globalAlpha=.95;for(const o of D.deco)if(o.x>x0-100&&o.x<x1+100)drawCoral(c,o.t,o.x,seabed(o.x)+8,o.h*.85,t,o.ph);c.globalAlpha=1;
+ c.globalAlpha=.95;for(const o of D.deco)if(o.x>x0-100&&o.x<x1+100)drawCoral(c,o.t,o.x,seabed(o.x)+8,o.h,t,o.ph);c.globalAlpha=1;
  for(const o of D.grass)if(o.x>x0-100&&o.x<x1+100)drawGrass(c,o.x,seabed(o.x)+8,o.n,o.h,t,o.seed);
  // zwevend stof
  c.fillStyle='rgba(255,255,255,.35)';for(const p of D.snow){const sx=(p.x+Math.sin(t*.4+p.ph)*20),sy=(p.y+t*8*p.v)%1800;if(sx<x0||sx>x1)continue;c.beginPath();c.arc(sx,sy,p.r,0,TAU);c.fill()}
@@ -815,7 +816,7 @@ function endDive(why){if(D.end)return;D.end=why;ptr=null;
  const lost=TYPES.reduce((a,t)=>a+D.loot[t]-L[t],0)+(D.loot.parel-L.parel);
  const ttl=why==='air'?'Buiten adem!':'Terug op de boot!';
  const msg=why==='air'?`Je kwam zonder lucht boven en een deel van je buit viel terug in zee (${lost} gemist).`:(total+L.parel?'Goed gedaan! Je buit is veilig.':'Je hebt niets gevonden. Probeer het nog eens!');
- $('dEndCard').innerHTML=`<h2>${why==='air'?'😮‍💨':'⚓'} ${ttl}</h2><p>${msg}</p><div class="chips" style="justify-content:center">${TYPES.map(t=>`<span class="chip" style="background:#e3f1f8;color:#10283a"><span class="dot" style="background:${COL[t][0]}"></span>${L[t]}× ${CN[t].split(' ')[0].toLowerCase()}</span>`).join('')}${L.parel?`<span class="chip" style="background:#e3f1f8;color:#10283a">💎 ${L.parel} parels = 💰${L.parel*PEARL}</span>`:''}</div><p class="small">Plant de stekjes in de kwekerij!</p><div class="row"><button class="go" id="dBack">Naar de kwekerij</button></div>`;
+ $('dEndCard').innerHTML=`<h2>${why==='air'?'😮‍💨':'⚓'} ${ttl}</h2><p>${msg}</p><div class="chips" style="justify-content:center">${TYPES.filter(t=>L[t]>0).map(t=>`<span class="chip" style="background:#e3f1f8;color:#10283a"><span class="dot" style="background:${COL[t][0]}"></span>${L[t]}× ${CN[t].toLowerCase()}</span>`).join('')}${L.parel?`<span class="chip" style="background:#e3f1f8;color:#10283a">💎 ${L.parel} parels = 💰${L.parel*PEARL}</span>`:''}</div><p class="small">Plant de stekjes in de kwekerij!</p><div class="row"><button class="go" id="dBack">Naar de kwekerij</button></div>`;
  $('dEnd').classList.remove('hide');if(total)sReady();else sHurt();
  $('dBack').onclick=()=>{D=null;ptr=null;['dive','dHud','upBtn','dHint','dEnd'].forEach(i=>$(i).classList.add('hide'));$('app').classList.remove('hide');setTab('kwek')}}
 

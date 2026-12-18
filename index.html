@@ -73,7 +73,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
   <p>Kies een spel en tik erop om te spelen!</p>
 </header>
 <main id="list"></main>
-<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.3 · 13-12-2026</span></footer>
+<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.4 · 18-12-2026</span></footer>
 
 <section id="ideeen" aria-label="Ideeën voor nieuwe spellen">
  <div class="iwrap">
@@ -108,6 +108,8 @@ const GAMES = [
     path:'parkour.html', art:'https://claude.ai/artifact/888n32cpWPtjL1EjKAJ2Cc', pic:'parkour' },
   { name:'Schaakmonsters', info:'Schaken met monsters. Sla je een monster, dan volgt er een gevecht!',
     path:'schaak.html', art:'https://claude.ai/artifact/KV2pw1ByA1qTuqvANVcRvn', pic:'schaak' },
+  { name:'Koraal Duiken', info:'Duik naar koraal, laat het groeien, verkoop het en bouw je eigen aquarium!',
+    path:'koraal.html', art:'https://claude.ai/artifact/78w7pREyfvJwgxEXf3W6qF', pic:'koraal' },
   { name:'Nog geheim…', info:'Het volgende spel komt hier', soon:true, pic:'mystery' }
 ];
 
@@ -151,6 +153,17 @@ const PICS = {
     <g transform="translate(40 48) scale(1)"><circle cx="40" cy="58" r="40" fill="#e8402a"/><circle cx="40" cy="62" r="26" fill="#f5b041" stroke="#8a5300" stroke-width="3"/><circle cx="31" cy="58" r="6" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="49" cy="58" r="6" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="32" cy="59" r="3" fill="#222"/><circle cx="50" cy="59" r="3" fill="#222"/><path d="M22 28 L26 12 L33 22 L40 6 L47 22 L54 12 L58 28Z" fill="#ffd23d" stroke="#a87900" stroke-width="2.5"/></g>
     <g transform="translate(200 48)"><ellipse cx="40" cy="58" rx="31" ry="30" fill="#8e5bd6" stroke="#4b2a8a" stroke-width="3"/><path d="M20 82 Q14 100 22 108 M34 86 Q30 104 36 110 M48 86 Q52 104 46 110 M60 82 Q68 100 60 108" stroke="#8e5bd6" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="31" cy="58" r="7" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="49" cy="58" r="7" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="32" cy="59" r="3.5" fill="#222"/><circle cx="50" cy="59" r="3.5" fill="#222"/><path d="M22 30 L26 14 L33 24 L40 8 L47 24 L54 14 L58 30Z" fill="#ffd23d" stroke="#a87900" stroke-width="2.5"/></g>
     <polygon points="160,70 170,95 196,95 175,110 183,136 160,120 137,136 145,110 124,95 150,95" fill="#fff" stroke="#ff2e7e" stroke-width="4"/>
+  </svg>`,
+  koraal:`<svg class="pic" viewBox="0 0 320 200" aria-hidden="true">
+    <defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd0f2"/><stop offset="1" stop-color="#0b4a73"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#kg)"/>
+    <path d="M0 170 Q80 150 160 168 T320 160 V200 H0Z" fill="#e9cf8f"/>
+    <g stroke="#ff6a57" stroke-width="7" stroke-linecap="round" fill="none"><path d="M70 172 V120 M70 140 L50 112 M70 132 L92 108"/></g>
+    <path d="M230 172 V150 A44 40 0 0 1 270 128 L274 128 A44 40 0 0 1 230 172" fill="#ff8fd0"/>
+    <ellipse cx="150" cy="168" rx="36" ry="9" fill="#2a6fc9"/><path d="M114 168 A36 34 0 0 1 186 168Z" fill="#4aa8ff"/>
+    <g transform="translate(120 70)"><ellipse cx="0" cy="0" rx="22" ry="13" fill="#ff8a1f"/><path d="M-20 0 L-36 -11 L-36 11Z" fill="#ff6a00"/><ellipse cx="-4" cy="0" rx="3.5" ry="11" fill="#fff"/><circle cx="12" cy="-3" r="3" fill="#fff"/><circle cx="13" cy="-3" r="1.5" fill="#111"/></g>
+    <g transform="translate(235 50)"><ellipse cx="0" cy="0" rx="20" ry="12" fill="#2f7bff"/><path d="M-18 0 L-32 -10 L-32 10Z" fill="#ffd23f"/><circle cx="10" cy="-3" r="3" fill="#fff"/><circle cx="11" cy="-3" r="1.5" fill="#111"/></g>
+    <g fill="none" stroke="#fff" stroke-width="2" opacity=".8"><circle cx="180" cy="60" r="5"/><circle cx="190" cy="40" r="3"/><circle cx="170" cy="30" r="4"/></g>
   </svg>`,
   mystery:`<svg class="pic" viewBox="0 0 320 200" aria-hidden="true">
     <rect width="320" height="200" fill="#2b2670"/>

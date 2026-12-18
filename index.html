@@ -73,7 +73,7 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--sun)}
   <p>Kies een spel en tik erop om te spelen!</p>
 </header>
 <main id="list"></main>
-<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver">versie 1.4 · 18-12-2026</span></footer>
+<footer>Nieuw spel gemaakt? Dan komt het hier vanzelf bij.<span class="ver" id="ver" style="-webkit-user-select:none;user-select:none">versie 1.5 · 18-12-2026</span></footer>
 
 <section id="ideeen" aria-label="Ideeën voor nieuwe spellen">
  <div class="iwrap">
@@ -300,5 +300,5 @@ $('iAdd').onclick=()=>{
 show();
 }
 </script>
-</body>
+<script>/* geheim: 5x snel op het versienummer tikken opent het beheer */(()=>{let n=0,t=0;document.getElementById('ver').addEventListener('click',()=>{const now=Date.now();n=now-t<1200?n+1:1;t=now;if(n>=5){n=0;location.href='beheer.html'}})})();</script></body>
 </html>

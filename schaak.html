@@ -120,7 +120,7 @@ a.home{color:#4b43b0;font-weight:700}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Schaakmonsters</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 4px">versie 1.5 · 16-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 4px">versie 1.6 · 18-12-2026</div>
   <div class="heroes" id="heroes"></div>
   <p class="small" style="margin:0 0 6px">Tegen wie speel je?</p>
   <div class="row"><button class="opt" data-mode="cpu">Tegen de computer</button><button class="opt" data-mode="pvp">Met z'n tweeën</button></div>
@@ -778,6 +778,30 @@ FT.addEventListener('click',()=>{if(abRes){ab=true;abRes()}});
 render();defaultHelp();
 window.__G=G;window.__cel=(f)=>{const r=Math.random;let q=0;Math.random=()=>q++===0?(f?.1:.9):r();try{celebrate({left:0,top:0,width:innerWidth,height:innerHeight},true)}finally{Math.random=r}};window.__snd=()=>{for(const k in CRY){CRY[k]();STEP[k]()}for(const k in SND)SND[k]();ouch();return 'ok'};window.__fight=fight;window.__legal=legal;window.__make=make;window.__cpu=cpuPick;window.__start=startPos;
 }
+</script>
+<script>
+/* ===== SPEELLOG (voor het beheerscherm) =====
+   Stuurt na elke speelsessie één regel naar de database: welk spel, wie (naam van het scorebord, als bekend),
+   welk apparaat, hoe laat en hoe lang er echt gespeeld is. Mislukt het versturen, dan gebeurt er niets. */
+(()=>{
+ const SPEL=location.pathname.split('/').filter(Boolean).pop().replace(/\.html?$/,'');
+ const DB='https://lukes-games-1cd46-default-rtdb.europe-west1.firebasedatabase.app/';
+ const GAMES=['racebaan','tanks','parkour','schaak','koraal'];
+ let spel=GAMES.includes(SPEL)?SPEL:(location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]||'');
+ if(!GAMES.includes(spel))return;
+ let start=Date.now(),actief=0,sinds=document.hidden?0:Date.now(),verstuurd=false;
+ const wie=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(spel+'-')===0&&/-naam\d*$/.test(k)){const v=localStorage.getItem(k);if(v)return String(v).slice(0,20)}}}catch(_){}return''};
+ const dev=()=>{const u=navigator.userAgent;return /iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':'Computer'};
+ function stuur(){
+  if(sinds){actief+=Date.now()-sinds;sinds=0}
+  const sec=Math.round(actief/1000);
+  if(sec<5)return;// kort aangeraakt telt niet als gespeeld
+  try{fetch(DB+'activiteit/'+spel+'.json',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({t:start,s:Math.min(sec,43200),w:wie(),a:dev()})}).catch(()=>{})}catch(_){}
+  start=Date.now();actief=0;// volgende sessie begint opnieuw
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stuur();else{sinds=Date.now();if(!actief)start=Date.now()}});
+ window.addEventListener('pagehide',stuur);
+})();
 </script>
 </body>
 </html>

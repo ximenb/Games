@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Beheer</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f3f4f7;color:#1d1f24;margin:0;padding:16px}
+.w{max-width:900px;margin:0 auto}h1{margin:0 0 4px}.k{background:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+h2{margin:0 0 6px;font-size:20px}.n{font-size:15px;color:#555;margin-bottom:8px}table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e5e7ec}th{color:#777;font-weight:600}
+input,button{font:inherit;padding:10px 14px;border-radius:10px;border:2px solid #c5c9d2}button{background:#2d7cf6;color:#fff;border-color:#2d7cf6;cursor:pointer}
+#err{color:#e63946;min-height:22px}.s{font-size:13px;color:#888}
+</style></head><body><div class="w">
+<div id="login"><h1>Beheer</h1><p>Wachtwoord:</p><input id="pw" type="password" autocomplete="off"> <button id="ok">Open</button><div id="err"></div></div>
+<div id="main" hidden><h1>Beheer: speelstatistieken</h1>
+<p><button id="ver">Ververs</button> <span class="s" id="upd"></span></p><div id="out">Laden...</div>
+<p class="s">Een bezoek telt pas als er minstens 5 seconden gespeeld is. De tijd wordt verstuurd zodra het spel wordt verlaten of op de achtergrond gaat. "Wie" is de naam die op het scorebord is gebruikt (leeg = nog geen naam ingevuld).</p></div>
+<script>
+// Wachtwoord wijzigen: bereken de SHA-256 van het nieuwe wachtwoord en vervang de tekst hieronder.
+const HASH='98c48d4d9ee68a492860c6fa184e726284566aea9141516fecc55ef9a223c1b0';
+const DB='https://lukes-games-1cd46-default-rtdb.europe-west1.firebasedatabase.app/';
+const SPELLEN=[['racebaan','Racebaan'],['tanks','Tankgevecht'],['parkour','Parkour Avontuur'],['schaak','Schaakmonsters'],['koraal','Koraal duiken']];
+const $=i=>document.getElementById(i);
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function check(){const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('pw').value)));
+ if(h===HASH){sessionStorage.setItem('beheer-ok','1');toon()}else $('err').textContent='Verkeerd wachtwoord.'}
+$('ok').onclick=check;$('pw').onkeydown=e=>{if(e.key==='Enter')check()};
+const dur=s=>s<60?s+' sec':s<3600?Math.floor(s/60)+' min '+(s%60)+' sec':Math.floor(s/3600)+' uur '+Math.floor(s%3600/60)+' min';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function laad(){
+ let html='';
+ for(const [k,naam] of SPELLEN){
+  let totaal='?',rijen=[],fout='';
+  try{
+   const sh=await (await fetch(DB+'activiteit/'+k+'.json?shallow=true',{cache:'no-store'})).json();
+   totaal=sh?Object.keys(sh).length:0;
+   const l=await (await fetch(DB+'activiteit/'+k+'.json?orderBy=%22$key%22&limitToLast=20',{cache:'no-store'})).json();
+   rijen=Object.values(l||{}).sort((a,b)=>b.t-a.t);
+  }catch(e){fout='Kon de gegevens niet ophalen.'}
+  html+='<div class="k"><h2>'+naam+'</h2><div class="n">Aantal keer gespeeld: <b>'+totaal+'</b>'+(fout?' · '+fout:'')+'</div>';
+  if(rijen.length){html+='<table><tr><th>Wanneer</th><th>Duur</th><th>Wie</th><th>Apparaat</th></tr>'+rijen.map(r=>'<tr><td>'+new Date(r.t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td>'+dur(r.s)+'</td><td>'+esc(r.w||'-')+'</td><td>'+esc(r.a||'')+'</td></tr>').join('')+'</table>'}
+  else if(!fout)html+='<div class="s">Nog geen gegevens.</div>';
+  html+='</div>'}
+ $('out').innerHTML=html;$('upd').textContent='bijgewerkt '+new Date().toLocaleTimeString('nl-NL')}
+function toon(){$('login').hidden=true;$('main').hidden=false;laad()}
+$('ver').onclick=laad;
+if(sessionStorage.getItem('beheer-ok')==='1')toon();
+</script></div></body></html>

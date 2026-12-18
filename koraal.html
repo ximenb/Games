@@ -105,7 +105,7 @@ html,body{margin:0;height:100%;background:#0b3b5c;overflow:hidden;font-family:'B
 <div id="menu" class="ov">
  <div class="card">
   <h1>Koraal Duiken</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 6px">versie 1.1 · 18-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:2px 0 6px">versie 1.2 · 18-12-2026</div>
   <p>Duik naar koraalstukjes, laat ze weer groeien, verkoop ze en maak je eigen aquarium vol vissen!</p>
   <p class="small">Hoe moeilijk?</p>
   <div class="row">
@@ -695,5 +695,29 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000),t=(now-T0)/1000;last=n
   if(tab==='aqua'){syncAq();updAq(dt);drawAq(t)}}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+</script>
+<script>
+/* ===== SPEELLOG (voor het beheerscherm) =====
+   Stuurt na elke speelsessie één regel naar de database: welk spel, wie (naam van het scorebord, als bekend),
+   welk apparaat, hoe laat en hoe lang er echt gespeeld is. Mislukt het versturen, dan gebeurt er niets. */
+(()=>{
+ const SPEL=location.pathname.split('/').filter(Boolean).pop().replace(/\.html?$/,'');
+ const DB='https://lukes-games-1cd46-default-rtdb.europe-west1.firebasedatabase.app/';
+ const GAMES=['racebaan','tanks','parkour','schaak','koraal'];
+ let spel=GAMES.includes(SPEL)?SPEL:(location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]||'');
+ if(!GAMES.includes(spel))return;
+ let start=Date.now(),actief=0,sinds=document.hidden?0:Date.now(),verstuurd=false;
+ const wie=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(spel+'-')===0&&/-naam\d*$/.test(k)){const v=localStorage.getItem(k);if(v)return String(v).slice(0,20)}}}catch(_){}return''};
+ const dev=()=>{const u=navigator.userAgent;return /iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':'Computer'};
+ function stuur(){
+  if(sinds){actief+=Date.now()-sinds;sinds=0}
+  const sec=Math.round(actief/1000);
+  if(sec<5)return;// kort aangeraakt telt niet als gespeeld
+  try{fetch(DB+'activiteit/'+spel+'.json',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({t:start,s:Math.min(sec,43200),w:wie(),a:dev()})}).catch(()=>{})}catch(_){}
+  start=Date.now();actief=0;// volgende sessie begint opnieuw
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stuur();else{sinds=Date.now();if(!actief)start=Date.now()}});
+ window.addEventListener('pagehide',stuur);
+})();
 </script>
 </body></html>

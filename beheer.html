@@ -25,17 +25,33 @@ async function check(){const h=hex(await crypto.subtle.digest('SHA-256',new Text
 $('ok').onclick=check;$('pw').onkeydown=e=>{if(e.key==='Enter')check()};
 const dur=s=>s<60?s+' sec':s<3600?Math.floor(s/60)+' min '+(s%60)+' sec':Math.floor(s/3600)+' uur '+Math.floor(s%3600/60)+' min';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dagKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function maakGrafiek(alle){
+ const N=30,dagen=[],tel={};
+ for(let i=N-1;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);dagen.push(d);tel[dagKey(d)]=0}
+ alle.forEach(r=>{const k=dagKey(new Date(r.t));if(k in tel)tel[k]++});
+ const w=[...dagen].map(d=>tel[dagKey(d)]),max=Math.max(1,...w);
+ const W=600,H=140,bw=W/N;
+ let s='<svg viewBox="0 0 '+W+' '+(H+30)+'" style="width:100%;height:auto;margin:6px 0" role="img" aria-label="Keer gespeeld per dag, laatste 30 dagen">';
+ s+='<line x1="0" y1="'+H+'" x2="'+W+'" y2="'+H+'" stroke="#c5c9d2"/>';
+ w.forEach((v,i)=>{const bh=v/max*(H-16),x=i*bw;
+  s+='<rect x="'+(x+2)+'" y="'+(H-bh)+'" width="'+(bw-4)+'" height="'+bh+'" rx="2" fill="#2d7cf6"><title>'+dagen[i].toLocaleDateString('nl-NL',{day:'numeric',month:'long'})+': '+v+'x</title></rect>';
+  if(v)s+='<text x="'+(x+bw/2)+'" y="'+(H-bh-3)+'" font-size="10" text-anchor="middle" fill="#1d1f24">'+v+'</text>';
+  if(i%5===0||i===N-1)s+='<text x="'+(x+bw/2)+'" y="'+(H+14)+'" font-size="10" text-anchor="middle" fill="#777">'+dagen[i].getDate()+'/'+(dagen[i].getMonth()+1)+'</text>'});
+ return '<div class="s" style="margin-top:6px">Keer gespeeld per dag (laatste 30 dagen)</div>'+s+'</svg>'}
 async function laad(){
  let html='';
  for(const [k,naam] of SPELLEN){
-  let totaal='?',rijen=[],fout='';
+  let totaal='?',rijen=[],fout='',grafiek='';
   try{
    const sh=await (await fetch(DB+'activiteit/'+k+'.json?shallow=true',{cache:'no-store'})).json();
    totaal=sh?Object.keys(sh).length:0;
-   const l=await (await fetch(DB+'activiteit/'+k+'.json?orderBy=%22$key%22&limitToLast=20',{cache:'no-store'})).json();
-   rijen=Object.values(l||{}).sort((a,b)=>b.t-a.t);
+   const l=await (await fetch(DB+'activiteit/'+k+'.json?orderBy=%22$key%22&limitToLast=5000',{cache:'no-store'})).json();
+   const alle=Object.values(l||{}).sort((a,b)=>b.t-a.t);
+   rijen=alle.slice(0,20);grafiek=maakGrafiek(alle);
   }catch(e){fout='Kon de gegevens niet ophalen.'}
   html+='<div class="k"><h2>'+naam+'</h2><div class="n">Aantal keer gespeeld: <b>'+totaal+'</b>'+(fout?' · '+fout:'')+'</div>';
+  html+=grafiek;
   if(rijen.length){html+='<table><tr><th>Wanneer</th><th>Duur</th><th>Wie</th><th>Apparaat</th></tr>'+rijen.map(r=>'<tr><td>'+new Date(r.t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td>'+dur(r.s)+'</td><td>'+esc(r.w||'-')+'</td><td>'+esc(r.a||'')+'</td></tr>').join('')+'</table>'}
   else if(!fout)html+='<div class="s">Nog geen gegevens.</div>';
   html+='</div>'}

@@ -88,7 +88,7 @@ a.home{color:#2d7cf6;font-weight:800}
 <div id="menu" class="ov">
  <div class="card">
   <h1>Parkour Avontuur</h1>
-  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 4.5 · 21-12-2026</div>
+  <div id="versie" style="font-size:13px;opacity:.6;margin:-6px 0 6px">versie 4.6 · 21-12-2026</div>
   <p>Ren, spring en klim door het bos, het dorp, de lavagrot, de toren, de zee en de bergen. Praat met de mensen, doe opdrachten voor muntjes en koop coole spullen in de winkel. Kun jij de schatkist openen?</p>
   <details style="margin:0 auto 12px;max-width:470px;text-align:left"><summary style="cursor:pointer;font-weight:800;font-size:17px;text-align:center;min-height:36px">Uitleg: knoppen en wat je tegenkomt</summary>
   <div class="legend">
@@ -481,7 +481,7 @@ $('snd').onclick=()=>{sndOn=!sndOn;store.set('snd',sndOn?'aan':'uit');sndLabel()
 
 // ================= INVOER =================
 const key={},btn={left:false,right:false,jump:false,act:false,shoot:false};
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))e.preventDefault();key[e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))e.preventDefault();key[e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();
  if(!e.repeat&&(e.key==='e'||e.key==='E'||e.key==='Enter'))actReq=true});
 addEventListener('keyup',e=>{key[e.key.toLowerCase()]=false});
 let actReq=false;
@@ -714,8 +714,8 @@ const ITEMS=[
  {id:'blaster',ic:'🔫',name:'Laserblaster',info:'Schiet heel snel, recht vooruit.',price:60,kind:'weapon'},
  {id:'vuurbal',ic:'🔥',name:'Vuurbal-handschoen',info:'Stuiterende vuurballen, dubbel zo sterk.',price:100,kind:'weapon'},
  {id:'scheet',ic:'💨',name:'Scheetwolk-bom',info:'Laat een stinkende groene scheetwolk achter. Monsters erin worden geraakt!',price:1000,kind:'weapon'},
- {id:'dog',ic:'🐶',name:'Hondje Max',info:'Loopt met je mee, blaft en bijt monsters en kan niet doodgaan. Geef hem hondenvoer! Hoe langer je hem hebt, hoe sterker hij wordt.',price:60,kind:'pet'},
- {id:'voer',ic:'🦴',name:'Hondenvoer',info:'Voor Max. Heeft hij honger? Ga bij hem staan en druk VOEREN.',price:10,kind:'use'},
+ {id:'dog',ic:'🐶',name:'Hondje Max',info:'Loopt met je mee, blaft en bijt monsters en kan niet doodgaan. Geef hem hondenvoer! Hoe meer monsters hij verslaat, hoe hoger zijn level: van level 1 tot oneindig! Na het kopen kun je hem hier een naam geven.',price:60,kind:'pet'},
+ {id:'voer',ic:'🦴',name:'Hondenvoer',info:'Voor je hondje. Heeft hij honger? Ga bij hem staan en druk VOEREN.',price:10,kind:'use'},
  {id:'pet',ic:'🧢',name:'Pet',info:'Een stoere pet.',price:10,kind:'hat'},
  {id:'feest',ic:'🥳',name:'Feestmuts',info:'Altijd feest!',price:16,kind:'hat'},
  {id:'cowboy',ic:'🤠',name:'Cowboyhoed',info:'Yeehaa!',price:20,kind:'hat'},
@@ -745,7 +745,8 @@ function shop0(n){dlgOpen=true;state='talk';const card=$('dlgCard');card.innerHT
   else if(!own){b.textContent=it.price+' 🪙';b.disabled=S.coins<it.price;b.onclick=()=>{if(S.coins<it.price)return;S.coins-=it.price;S.owned[it.id]=true;wear(it,true);dirty=true;save();sfx.buy();shop(n)}}
   else if(it.kind==='power'){b.textContent='Heb je!';b.className='own';b.disabled=true}
   else{const on=isWorn(it);b.textContent=it.kind==='weapon'?(on?'Gepakt ✓':'Pakken'):on?'Aan ✓':'Aandoen';b.className=on?'own':'wear';b.onclick=()=>{wear(it,!on);dirty=true;sfx.talk();shop(n)}}
-  row.appendChild(b);list.appendChild(row)}
+  row.appendChild(b);list.appendChild(row);
+  if(it.id==='dog'&&own){const r2=document.createElement('div');r2.className='it';r2.innerHTML='<div class="ic">✏️</div><div class="tx"><b>Naam van je hondje</b><br>Level '+dogLvl()+' · '+(S.dogKills||0)+' monsters verslagen · nog '+(dogNeed(dogLvl()+1)-(S.dogKills||0))+' tot level '+(dogLvl()+1)+'<br><input id="dogname" maxlength="14" style="font:700 20px system-ui;padding:6px 10px;border-radius:10px;border:2px solid #8b5a2b;width:min(260px,100%);margin-top:4px"></div>';r2.querySelector('input').value=DN();const sb=document.createElement('button');sb.textContent='Opslaan';sb.className='wear';sb.onclick=()=>{const v=r2.querySelector('input').value.trim().slice(0,14);if(v){S.dogName=v;dirty=true;save();sfx.buy();showMsg('🐶 Je hondje heet nu '+v+'!')}shop(n)};r2.appendChild(sb);list.appendChild(r2)}}
  card.appendChild(list);
  const x=document.createElement('button');x.className='go blue';x.textContent='Klaar';x.onclick=close;card.appendChild(x);
  $('dlg').classList.remove('hide');$('msg').classList.add('hide');$('dlg').scrollTop=0}
@@ -769,8 +770,8 @@ const FURN=[
  {id:'fornuis',room:'Keuken',ic:'🍳',name:'Fornuis',price:60,c:634.6,fl:30,d:(g,x,y)=>{g.fillStyle='#dfe3e8';g.fillRect(x-30,y-60,60,60);g.fillStyle='#1d1f24';rr(g,x-22,y-44,44,30,4);g.fill();g.fillStyle='#ff7a1a';g.fillRect(x-18,y-22,36,4);g.fillStyle='#333';g.fillRect(x-32,y-64,64,6);g.fillStyle='#555';g.fillRect(x-24,y-74,30,8);g.fillRect(x+6,y-72,26,3);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;for(let i=0;i<2;i++){const o=(time*30+i*20)%40;g.beginPath();g.moveTo(x-14+i*12,y-80-o);g.quadraticCurveTo(x-8+i*12,y-88-o,x-14+i*12,y-96-o);g.stroke()}}},
  {id:'aanrecht',room:'Keuken',ic:'🚰',name:'Aanrecht met kraan',price:50,c:637.4,fl:30,d:(g,x,y)=>{g.fillStyle='#7fb3d5';g.fillRect(x-52,y-56,104,56);g.strokeStyle='#5a8fb3';g.lineWidth=2;g.strokeRect(x-48,y-50,46,44);g.strokeRect(x+2,y-50,46,44);g.fillStyle='#555';g.fillRect(x-56,y-62,112,8);g.fillStyle='#9aa4b0';g.fillRect(x+10,y-90,5,28);g.fillRect(x+10,y-90,20,5);g.fillStyle='#7fb3d5';g.fillRect(x-52,y-190,104,50);g.strokeStyle='#5a8fb3';g.strokeRect(x-48,y-186,46,42);g.strokeRect(x+2,y-186,46,42)}},
  {id:'keukentafel',room:'Keuken',ic:'🍽️',name:'Keukentafel met stoelen',price:50,c:640.3,fl:30,d:(g,x,y)=>{g.fillStyle='#a0703f';g.fillRect(x-40,y-52,80,8);g.fillRect(x-34,y-44,6,44);g.fillRect(x+28,y-44,6,44);g.fillStyle='#c4683a';g.fillRect(x-62,y-30,20,6);g.fillRect(x-62,y-70,5,70);g.fillRect(x-46,y-24,4,24);g.fillRect(x+42,y-30,20,6);g.fillRect(x+57,y-70,5,70);g.fillRect(x+42,y-24,4,24);g.fillStyle='#e63946';g.beginPath();g.arc(x-8,y-60,8,0,7);g.fill();g.fillStyle='#ffd23f';g.beginPath();g.arc(x+6,y-60,8,0,7);g.fill();g.fillStyle='#2a9d5a';g.beginPath();g.arc(x-1,y-68,7,0,7);g.fill()}},
- {id:'hondenhuis',room:'Slaapkamer',ic:'🏠',name:'Hondenhuisje',price:80,c:620.95,fl:22,d:(g,x,y)=>{g.fillStyle='#c0392b';g.beginPath();g.moveTo(x-34,y-50);g.lineTo(x,y-78);g.lineTo(x+34,y-50);g.fill();g.fillStyle='#e8a33a';g.fillRect(x-28,y-50,56,50);g.fillStyle='#3b2414';g.beginPath();g.arc(x,y-20,13,Math.PI,0);g.fill();g.fillRect(x-13,y-20,26,20);g.fillStyle='#fff';g.font='800 10px system-ui';g.textAlign='center';g.fillText('MAX',x,y-40)}},
- {id:'voerbak',room:'Slaapkamer',ic:'🥣',name:'Voerbak (voer duurt langer)',price:20,c:626.0,fl:22,d:(g,x,y)=>{g.fillStyle='#2d7cf6';g.beginPath();g.moveTo(x-18,y-12);g.lineTo(x+18,y-12);g.lineTo(x+14,y);g.lineTo(x-14,y);g.fill();if(S.dogFed>0){g.fillStyle='#8b5a2b';for(let i=0;i<5;i++){g.beginPath();g.arc(x-10+i*5,y-13,3.5,0,7);g.fill()}}g.fillStyle='#fff';g.font='800 8px system-ui';g.textAlign='center';g.fillText('MAX',x,y-3)}},
+ {id:'hondenhuis',room:'Slaapkamer',ic:'🏠',name:'Hondenhuisje',price:80,c:620.95,fl:22,d:(g,x,y)=>{g.fillStyle='#c0392b';g.beginPath();g.moveTo(x-34,y-50);g.lineTo(x,y-78);g.lineTo(x+34,y-50);g.fill();g.fillStyle='#e8a33a';g.fillRect(x-28,y-50,56,50);g.fillStyle='#3b2414';g.beginPath();g.arc(x,y-20,13,Math.PI,0);g.fill();g.fillRect(x-13,y-20,26,20);g.fillStyle='#fff';g.font='800 10px system-ui';g.textAlign='center';g.fillText(DN().toUpperCase().slice(0,7),x,y-40)}},
+ {id:'voerbak',room:'Slaapkamer',ic:'🥣',name:'Voerbak (voer duurt langer)',price:20,c:626.0,fl:22,d:(g,x,y)=>{g.fillStyle='#2d7cf6';g.beginPath();g.moveTo(x-18,y-12);g.lineTo(x+18,y-12);g.lineTo(x+14,y);g.lineTo(x-14,y);g.fill();if(S.dogFed>0){g.fillStyle='#8b5a2b';for(let i=0;i<5;i++){g.beginPath();g.arc(x-10+i*5,y-13,3.5,0,7);g.fill()}}g.fillStyle='#fff';g.font='800 8px system-ui';g.textAlign='center';g.fillText(DN().toUpperCase().slice(0,6),x,y-3)}},
  {id:'bot',room:'Slaapkamer',ic:'🦴',name:'Speelbot',price:12,c:636.15,fl:22,d:(g,x,y)=>{g.fillStyle='#f3ecd2';g.fillRect(x-12,y-7,24,5);for(const a of[-12,12])for(const b of[-8,-2]){g.beginPath();g.arc(x+a,y+b,4,0,7);g.fill()}}},
  {id:'mand',room:'Woonkamer',ic:'🧺',name:'Hondenmand',price:60,c:659.2,fl:30,d:(g,x,y)=>{g.fillStyle='#a0703f';g.beginPath();g.ellipse(x,y-10,28,12,0,0,7);g.fill();g.fillStyle='#e63946';g.beginPath();g.ellipse(x,y-13,21,7,0,0,7);g.fill();g.fillStyle='#2d7cf6';g.beginPath();g.arc(x+12,y-20,5,0,7);g.fill()}},
  {id:'bed',room:'Slaapkamer',ic:'🛏️',name:'Bed',price:70,c:623.6,fl:22,d:(g,x,y)=>{g.fillStyle='#8a5a2b';g.fillRect(x-68,y-74,12,74);g.fillRect(x-60,y-28,128,18);g.fillRect(x-60,y-10,8,10);g.fillRect(x+60,y-10,8,10);g.fillStyle='#fff';rr(g,x-58,y-42,124,16,6);g.fill();g.fillStyle='#e63946';rr(g,x-24,y-48,90,22,8);g.fill();g.fillStyle='#fff';rr(g,x-56,y-54,30,14,6);g.fill()}},
@@ -891,7 +892,7 @@ function pickups(){const cx=P.x+P.w/2,cy=P.y+P.h/2;
   if(e.type==='portal'&&Math.abs(e.x-cx)<60&&Math.abs(e.y-cy)<70){actTarget={kind:'portal',e};break}
   if(e.type==='door'&&Math.abs(e.x-cx)<40&&Math.abs(e.y-cy)<60){actTarget={kind:'door',e};break}}}
 function doAct(){if(!actTarget)return;
- if(actTarget.kind==='dog'){if((S.dogFood||0)>0){S.dogFood--;S.dogFed=S.furn&&S.furn.voerbak?720:480;dirty=true;save();tone(500,400,.06,.12,'triangle');tone(520,420,.06,.12,'triangle',.12);tone(540,440,.06,.12,'triangle',.24);for(let i=0;i<10;i++)spark(DOGE.x,DOGE.y-20,'#ff6b9a');DOGE.bub='Mmm! ❤️';DOGE.bubT=2;showMsg('Max smult van zijn hondenvoer! Nog '+S.dogFood+' 🦴 over.')}else showMsg('Je hebt geen hondenvoer. Koop het bij Winkelier Willem!');return}
+ if(actTarget.kind==='dog'){if((S.dogFood||0)>0){S.dogFood--;S.dogFed=S.furn&&S.furn.voerbak?720:480;dirty=true;save();tone(500,400,.06,.12,'triangle');tone(520,420,.06,.12,'triangle',.12);tone(540,440,.06,.12,'triangle',.24);for(let i=0;i<10;i++)spark(DOGE.x,DOGE.y-20,'#ff6b9a');DOGE.bub='Mmm! ❤️';DOGE.bubT=2;showMsg(DN()+' smult van zijn hondenvoer! Nog '+S.dogFood+' 🦴 over.')}else showMsg('Je hebt geen hondenvoer. Koop het bij Winkelier Willem!');return}
  if(actTarget.kind==='npc')talk(actTarget.n);
  else if(actTarget.kind==='flag')travel(actTarget.e);
  else if(actTarget.kind==='portal'){const to=actTarget.e.to;sfx.flag();if(to==='jungle'){P.x=365*T;P.y=30*T-P.h}else{P.x=4.5*T;P.y=30*T-P.h}P.vx=P.vy=0;P.hist=[];camSnap=true;showMsg(to==='jungle'?'Welkom in de jungle!':'Terug in het bos.')}
@@ -985,7 +986,7 @@ function updBul(dt){if(P.cd>0)P.cd-=dt;if(ctl.s()&&state==='play')shoot();
   const t=tile(Math.floor(b.x/T),Math.floor(b.y/T));
   if(isSolid(t)||((oneWay(t,0,0)&&t!==CRUMB)&&b.vy>0&&b.y%T<14)){if(b.w.bounce&&b.vy>0&&!isSolid(tile(Math.floor((b.x-b.vx*dt)/T),Math.floor(b.y/T)))){b.y-=b.vy*dt;b.vy=-380}else{b.life=0;for(let i=0;i<4;i++)spark(b.x,b.y,b.w.col)}}
   for(const bb of BOSSES)if(!S.boss[bb.id]&&!bb.under&&b.life>0&&bossActive(bb)&&b.x>bb.x+10&&b.x<bb.x+bb.w-10&&b.y>bb.y&&b.y<bb.y+bb.h){b.life=0;hitBoss(bb,b.w.dmg)}
-  for(const m of MON)if(!m.dead&&!m.under&&b.life>0&&b.x>m.x-b.w.r&&b.x<m.x+m.w+b.w.r&&b.y>m.y-b.w.r&&b.y<m.y+m.h+b.w.r){b.life=0;m.hp-=b.w.dmg;m.flash=.15;tone(300,200,.06,.12);if(m.hp<=0)killMon(m)}}
+  for(const m of MON)if(!m.dead&&!m.under&&b.life>0&&b.x>m.x-b.w.r&&b.x<m.x+m.w+b.w.r&&b.y>m.y-b.w.r&&b.y<m.y+m.h+b.w.r){b.life=0;m.hp-=b.w.dmg;m.flash=.15;tone(300,200,.06,.12);if(m.hp<=0){killMon(m);if(b.dog)dogKill(1)}}}
  for(let i=BUL.length-1;i>=0;i--)if(BUL[i].life<=0)BUL.splice(i,1)}
 function drawMon(g,m){const x=m.x,y=m.y,cx=x+m.w/2,f=m.vx<0?-1:1;g.save();if(m.flash>0)g.globalAlpha=.5;
  if(m.kind==='slime'){const sq=Math.abs(Math.sin(m.ph*5))*4;g.fillStyle='#4cc24c';g.beginPath();g.ellipse(cx,y+m.h-10+sq/2,m.w/2+sq/2,12-sq/2+4,0,Math.PI,0);g.fill();g.fillRect(x-sq/2,y+m.h-10,m.w+sq,10);
@@ -1333,15 +1334,18 @@ function drawCat(g,x,y,blink){g.fillStyle='#f08c2e';g.beginPath();g.ellipse(x,y-
  g.fillStyle='#1d1f24';if(!blink){g.fillRect(x+8,y-18,2,3);g.fillRect(x+13,y-18,2,3)}else{g.fillRect(x+7,y-17,4,1);g.fillRect(x+12,y-17,4,1)}}
 const DOGE={x:0,y:0,f:1,lunge:0,lx:0,ly:0,tgt:null,barkN:0,barkT:0,barkCd:0,biteCd:0,poopCd:2,poopT:0,poopK:0,pdir:1,bub:'',bubT:0,lvl:0};
 const POOPW={dmg:.5,g:250,col:'#6b4423',r:6};
-function dogLvl(){const t=S.dogTime||0;return t<180?1:t<600?2:t<1500?3:4}
+function DN(){return (S.dogName||'Max').slice(0,14)}
+function dogNeed(L){return 5*L*(L-1)/2}
+function dogLvl(){const k=S.dogKills||0;let L=1;while(dogNeed(L+1)<=k)L++;return L}
+function dogKill(n){S.dogKills=(S.dogKills||0)+n;dirty=true}
 function dogBark(){tone(380,520,.04,.22,'sawtooth');tone(520,230,.11,.25,'square',.04);nz(.12,1100,.28,'bandpass',450);tone(260,180,.06,.12,'triangle',.1)}
-function dogHit(t,d){if(t.boss)hitBoss(t.o,d);else{const m=t.o;m.hp-=d;m.flash=.15;tone(300,200,.06,.12);if(m.hp<=0)killMon(m)}}
+function dogHit(t,d){if(t.boss){const was=S.boss[t.o.id];hitBoss(t.o,d);if(!was&&S.boss[t.o.id])dogKill(5)}else{const m=t.o;m.hp-=d;m.flash=.15;tone(300,200,.06,.12);if(m.hp<=0){killMon(m);dogKill(1)}}}
 function updDog(dt){if(!S.pet)return;const h=P.hist.length>18?P.hist[0]:[P.x,P.y,P.face];DOGE.f=h[2];DOGE.x=h[0]+P.w/2-h[2]*26;DOGE.y=h[1]+P.h;
  if(DOGE.bubT>0)DOGE.bubT-=dt;if(DOGE.barkA>0)DOGE.barkA-=dt;if(DOGE.lunge>0)DOGE.lunge-=dt;DOGE.barkCd-=dt;DOGE.biteCd-=dt;DOGE.poopCd-=dt;
  if(S.dogFed===undefined)S.dogFed=480;const was=S.dogFed;S.dogFed=Math.max(0,S.dogFed-dt);
- if(was>0&&S.dogFed<=0){showMsg('🐶 Max heeft honger! Ga bij hem staan en druk VOEREN. Hondenvoer koop je bij Winkelier Willem.',4000);dirty=true}
+ if(was>0&&S.dogFed<=0){showMsg('🐶 '+DN()+' heeft honger! Ga bij hem staan en druk VOEREN. Hondenvoer koop je bij Winkelier Willem.',4000);dirty=true}
  if(S.dogFed<=0){if(DOGE.bubT<=0){DOGE.bub='🦴 Honger!';DOGE.bubT=2.5}return}
- S.dogTime=(S.dogTime||0)+dt;const L=dogLvl();if(DOGE.lvl&&L>DOGE.lvl){sfx.buy();showMsg(['','','🐶 Max is sterker! Hij kan nu een POEPSTRAAL uit zijn kont schieten! 💩','🐶 Max is nog sterker! Hij bijt nu twee keer zo hard!','🐶 Max is SUPERHOND! Sneller bijten en vaker poepstralen!'][L],4500);dirty=true}DOGE.lvl=L;
+ const L=dogLvl();if(DOGE.lvl&&L>DOGE.lvl){sfx.buy();for(let i=0;i<14;i++)spark(DOGE.x,DOGE.y-20,'#ffd23f');const ex={2:' Hij kan nu een POEPSTRAAL uit zijn kont schieten! 💩',3:' Hij bijt nu harder!',4:' Hij bijt nu sneller!',5:' SUPERHOND! 👑'}[L]||' Nog sterker!';showMsg('🐶 '+DN()+' is nu level '+L+'!'+ex,4500);dirty=true}DOGE.lvl=L;
  // dichtstbijzijnde monster of baas
  let best=null,bd=9*T;const dx=DOGE.x,dy=DOGE.y-15;
  for(const m of MON)if(!m.dead&&!m.under){const d=Math.abs(m.x+m.w/2-dx);if(d<bd&&Math.abs(m.y+m.h/2-dy)<4*T){bd=d;best={o:m,boss:false,x:m.x+m.w/2,y:m.y+m.h/2}}}
@@ -1351,18 +1355,19 @@ function updDog(dt){if(!S.pet)return;const h=P.hist.length>18?P.hist[0]:[P.x,P.y
  if(best&&bd<8*T&&DOGE.barkCd<=0&&!(best.o._bk>time)){best.o._bk=time+12;DOGE.barkN=3;DOGE.barkT=0;DOGE.barkCd=2.5}
  if(!best)return;DOGE.tgt=best;
  // bijten
- if(bd<3*T&&Math.abs(best.y-dy)<1.8*T&&DOGE.biteCd<=0){DOGE.biteCd=L>=4?.8:1.4;DOGE.lunge=.35;DOGE.lx=best.x;DOGE.ly=best.y+12;tone(700,300,.06,.18,'square');nz(.06,2500,.2,'highpass',800);dogHit(best,L>=3?2:1);for(let i=0;i<6;i++)spark(best.x,best.y,'#fff')}
+ if(bd<3*T&&Math.abs(best.y-dy)<1.8*T&&DOGE.biteCd<=0){DOGE.biteCd=Math.max(.5,1.4-Math.max(0,L-3)*.15);DOGE.lunge=.35;DOGE.lx=best.x;DOGE.ly=best.y+12;tone(700,300,.06,.18,'square');nz(.06,2500,.2,'highpass',800);dogHit(best,L>=3?1+Math.floor((L-1)/2):1);for(let i=0;i<6;i++)spark(best.x,best.y,'#fff')}
  // poepstraal uit de kont (vanaf level 2)
- if(L>=2&&bd<7*T&&DOGE.poopCd<=0&&DOGE.poopK<=0){DOGE.poopCd=L>=4?4:6;DOGE.poopK=9;DOGE.poopT=0;DOGE.pdir=best.x>dx?1:-1;fartSnd()}
- if(DOGE.poopK>0){DOGE.poopT-=dt;if(DOGE.poopT<=0){DOGE.poopT=.07;DOGE.poopK--;const w=L>=4?{...POOPW,dmg:.75}:POOPW;BUL.push({x:dx-DOGE.pdir*-14,y:DOGE.y-16,vx:DOGE.pdir*620,vy:-60+Math.random()*40,w,life:.9,dog:1})}}}
+ if(L>=2&&bd<7*T&&DOGE.poopCd<=0&&DOGE.poopK<=0){DOGE.poopCd=Math.max(2.5,6.5-L*.5);DOGE.poopK=9;DOGE.poopT=0;DOGE.pdir=best.x>dx?1:-1;fartSnd()}
+ if(DOGE.poopK>0){DOGE.poopT-=dt;if(DOGE.poopT<=0){DOGE.poopT=.07;DOGE.poopK--;const w={...POOPW,dmg:.4+L*.1};BUL.push({x:dx-DOGE.pdir*-14,y:DOGE.y-16,vx:DOGE.pdir*620,vy:-60+Math.random()*40,w,life:.9,dog:1})}}}
 function drawDogE(g){if(!S.pet)return;let x=DOGE.x,y=DOGE.y,f=DOGE.f;
  if(DOGE.lunge>0){const k=Math.sin(Math.PI*(1-DOGE.lunge/.35));x+=(DOGE.lx-x)*k*.85;y+=(DOGE.ly-y)*k*.85;f=DOGE.lx>DOGE.x?1:-1}
  if(DOGE.poopK>0)f=-DOGE.pdir;
  const hungry=S.dogFed<=0;if(hungry)y+=3;if(DOGE.barkA>0)y-=4;
  drawDog(g,x,y,f,hungry?0:P.walk);
  if(DOGE.poopK>0){g.fillStyle='#6b4423';g.beginPath();g.arc(x+DOGE.pdir*16,y-16,5,0,7);g.fill()}
- const L=dogLvl();if(L>=2&&!hungry){g.font='12px system-ui';g.textAlign='center';g.fillText(['','','⭐','⭐⭐','👑'][L],x,y-38)}
+ DOGE.lab=hungry?null:[x,y];
  if(DOGE.bubT>0&&DOGE.bub){g.font='800 14px "Baloo 2",system-ui';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(DOGE.bub).width+16,by=y-58;g.fillStyle='#fff';g.strokeStyle='#8b5a2b';g.lineWidth=2;rr(g,x-w/2,by-13,w,26,9);g.fill();g.stroke();g.beginPath();g.moveTo(x-6,by+13);g.lineTo(x+2,by+22);g.lineTo(x+7,by+13);g.fill();g.fillStyle='#5b3a1a';g.fillText(DOGE.bub,x,by+1)}}
+function drawDogLab(g){if(!S.pet||!DOGE.lab||!(P.hist.length>18||DOGE.lunge>0))return;const[x,y]=DOGE.lab,L=dogLvl();g.font='800 11px "Baloo 2",system-ui';g.textAlign='center';g.textBaseline='middle';const t=DN()+' · Lv '+L,w=g.measureText(t).width+10;g.fillStyle='rgba(29,31,36,.7)';rr(g,x-w/2,y-52,w,15,5);g.fill();g.fillStyle=L>=5?'#ffd23f':'#fff';g.fillText(t,x,y-44)}
 function drawDog(g,x,y,f,walk){g.save();g.translate(x,y);g.scale(f,1);const l=Math.sin(walk)*4;g.fillStyle='#c68642';g.fillRect(-12+l*.3,-10,4,10);g.fillRect(6-l*.3,-10,4,10);
  g.beginPath();g.ellipse(0,-14,15,8,0,0,7);g.fill();g.beginPath();g.arc(15,-22,8,0,7);g.fill();g.fillStyle='#8b5a2b';g.beginPath();g.ellipse(11,-22,4,8,.3,0,7);g.fill();
  g.fillStyle='#1d1f24';g.beginPath();g.arc(23,-21,2.5,0,7);g.fill();g.fillRect(16,-25,2,2);
@@ -1417,6 +1422,7 @@ function draw(){const g=ctx;
   if(S.cat===1)drawCat(g,px-2,py-(S.hat?70:58),false);
   if(S.pakje===1){g.fillStyle='#c8955a';g.fillRect(px+P.face*6-10,py-34,20,16);g.strokeStyle='#7b4a1e';g.lineWidth=2;g.strokeRect(px+P.face*6-10,py-34,20,16);g.beginPath();g.moveTo(px+P.face*6,py-34);g.lineTo(px+P.face*6,py-18);g.stroke()}}
  // deeltjes
+ drawDogLab(g);
  for(const p of parts){g.globalAlpha=Math.max(0,p.life);g.fillStyle=p.col;g.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}g.globalAlpha=1;
  g.font='800 18px "Baloo 2",system-ui';g.textAlign='center';for(const f of floats){g.globalAlpha=Math.min(1,f.life*2);g.fillStyle='#1d1f24';g.fillText(f.t,f.x+1,f.y+1);g.fillStyle=f.col;g.fillText(f.t,f.x,f.y)}g.globalAlpha=1;
  g.setTransform(dpr,0,0,dpr,0,0);drawBossBar(g);g.setTransform(dpr*sc,0,0,dpr*sc,-camX*sc*dpr,(TOP-camY*sc)*dpr);

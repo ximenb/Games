@@ -37,8 +37,14 @@ input{user-select:text;-webkit-user-select:text;border:2px solid #cad6db;max-wid
 @media(max-width:730px){.bar{gap:4px;padding:4px}.bar button{padding:9px 5px}#hearts{font-size:15px}#top{flex-wrap:wrap;align-content:center}#controls button{padding:4px}.menu{width:min(350px,86vw)}}
 @media(max-height:700px){.menu{gap:9px;padding:10px;top:41%}.menu button{padding:5px}.menu .start{font-size:22px}.menu .small{font-size:12px}}
 @media(max-height:510px){.menu{gap:6px;top:34%;padding:7px}.menu button{padding:3px}.menu .start{font-size:17px}#controls{height:80px}#controls button{height:58px}#top{height:48px}}
+#world:focus{outline:none}
+.home{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;background:#fffcef;color:#193750;text-decoration:none;padding:10px 15px;border:2px solid #193750;border-radius:14px;box-shadow:0 3px #193750}
+@media(max-width:650px),(max-height:510px){.home{font-size:12px;padding:6px;top:5px;left:5px}}
+.menu{max-height:54%;overflow-y:auto;touch-action:pan-y}
+@media(max-height:700px){.menu{max-height:58%}}
+@media(max-height:510px){.menu{max-height:65%}}
 </style>
-<canvas id="world"></canvas><div id="ui"></div>
+<canvas tabindex="-1" aria-label="Parkour Avontuur 2" id="world"></canvas><div id="ui"></div>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),ui=$('#ui'),canvas=$('#world'),ctx=canvas.getContext('2d')
@@ -183,9 +189,10 @@ function gain(k,n=1){S.counts[k]=count(k)+n;dirty=true}
 function reward(n){S.cash+=n;yay();spark(p.x,p.y-55,'+'+n+' 🪙');dirty=true}
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')}
 const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>'
-function release(){for(let k in keys)keys[k]=false;p.buf=0;document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))}
+const held=new Map(),tap={l:0,r:0,f:0}
+function release(){held.clear();tap.l=tap.r=tap.f=0;for(let k in keys)keys[k]=false;p.buf=0;document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))}
 function menu(){save();mode='menu';release()
-ui.innerHTML='<div class="menu board"><div class="small">versie 4.8 · 22-12-2026</div><div class="row choices">'+['Easy','Medium','Hard'].map((t,i)=>btn(t,'difficulty('+i+')',S.diff===i?'chosen':'')).join('')+'</div><div style="font-size:14px">'+['Rustig spelen. Vallen kost geen hartje.','Gewone snelheid. Je begint met 3 hartjes.','Snelle monsters en extra sterke bazen!'][S.diff]+'</div>'+btn(S.started?'▶  Verder spelen':'▶  Start!','play()','green start')+btn('🏆  Scorebord','board()','gold')+(S.started?btn('Helemaal opnieuw beginnen','resetAsk()','link'):'')+'</div>'}
+ui.innerHTML='<a class="home" href="index.html">← Hoofdscherm</a><div class="menu board"><div class="small">versie 4.9 · 22-12-2026</div><div class="row choices">'+['Easy','Medium','Hard'].map((t,i)=>btn(t,'difficulty('+i+')',S.diff===i?'chosen':'')).join('')+'</div><div style="font-size:14px">'+['Rustig spelen. Vallen kost geen hartje.','Gewone snelheid. Je begint met 3 hartjes.','Snelle monsters en extra sterke bazen!'][S.diff]+'</div>'+btn(S.started?'▶  Verder spelen':'▶  Start!','play()','green start')+btn('🏆  Scorebord','board()','gold')+(S.started?btn('Helemaal opnieuw beginnen','resetAsk()','link'):'')+'</div>'}
 function resetAsk(){panel('Opnieuw beginnen?','Je muntjes, spullen en opdrachten verdwijnen.',btn('Ja, begin opnieuw','resetAll()','gold')+btn('Annuleren','menu()'))}
 function resetAll(){S=fresh();localStorage.removeItem('parkour-save');location.reload()}
 function difficulty(i){S.diff=i;for(let b of bosses){let ratio=b.hp/b.max;b.max=Math.ceil(b.base*[.6,1,1.5][i]);b.hp=b.max*ratio}menu()}
@@ -243,15 +250,52 @@ function record(n){
 function play(){let first=!S.started;S.started=true;mode='play';release()
 ui.innerHTML='<div class="bar" id="top"><span id="hearts"></span><span id="cash"></span><div class="grow"></div>'+btn('−','speed(-10)')+'<span id="speed"></span>'+btn('+','speed(10)')+btn('Kaart','mapOpen()')+btn('Opdrachten','jobs()')+btn(S.sound?'🔊':'🔇','sound()')+btn('Menu','menu()')+'</div><div id="notice"></div><div id="controls" class="bar"><button class="move" data-k="l">◀</button><button class="move" data-k="r">▶</button><div class="grow"></div><button class="action" id="act" data-k="e">ACTIE</button>'+(S.gun?(guns().length>1?btn('‹','swap(-1)'):'')+'<button data-k="f" id="gun">'+goods[S.gun][2]+' SCHIET</button>'+(guns().length>1?btn('›','swap(1)'):''):'')+'<button class="jump" data-k="j">↑ SPRING</button></div>'
 for(let el of document.querySelectorAll('[data-k]')){let k=el.dataset.k;el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('down');press(k)};el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{keys[k]=false;el.classList.remove('down')}}
-camera(true);context();hud();save();if(first)msg('Loop naar Burgemeester Bert met de hoge hoed en druk op PRATEN! →',7);if(!storageOK)msg('Bewaren lukt hier niet. Controleer je browser.',6)}
+canvas.focus({preventScroll:true});camera(true);context();hud();save();if(first)msg('Loop naar Burgemeester Bert met de hoge hoed en druk op PRATEN! →',7);if(!storageOK)msg('Bewaren lukt hier niet. Controleer je browser.',6)}
 function speed(d){S.speed=clamp(S.speed+d,30,150);dirty=true;hud()}
 function sound(){S.sound=!S.sound;play();tone()}
 function hud(){for(let [id,t] of [['hearts','♥'.repeat(S.hp)+'♡'.repeat(S.max-S.hp)],['cash','🪙 '+S.cash],['speed',S.speed+'%'],['act',action?.[0]||'ACTIE']])if($('#'+id).textContent!==t)$('#'+id).textContent=t;$('#act').disabled=!action}
 function press(k){if(mode!=='play')return;keys[k]=true;if(k==='j')p.buf=.14;if(k==='e')action?.[1]()}
 const keymap={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',KeyW:'j',ArrowUp:'j',KeyF:'f',KeyX:'f',KeyE:'e',Enter:'e'}
-onkeydown=e=>{if(e.target.tagName==='INPUT')return;unlock();if(e.key==='Escape')return mode==='play'?menu():mode==='menu'?0:$('#who')||!S.started?menu():play()
-let k=keymap[e.code];if(k&&mode==='play'){e.preventDefault();if(!e.repeat)press(k)}}
-onkeyup=e=>keys[keymap[e.code]]=false;onblur=release;addEventListener('pointerdown',unlock,true)
+function control(e){
+ const aliases={a:'l',d:'r',w:'j',' ':'j',spacebar:'j',f:'f',x:'f',e:'e',arrowleft:'l',arrowright:'r',arrowup:'j',enter:'e'}
+ return aliases[e.key?.toLowerCase()]||keymap[e.code]||({37:'l',39:'r',38:'j',32:'j',65:'l',68:'r',87:'j',70:'f',88:'f',69:'e',13:'e'})[e.keyCode]
+}
+function keyId(e){return e.code||e.key?.toLowerCase()||e.keyCode}
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable||e.target.closest?.('input,textarea,select'))return
+ if(e.key==='Escape'){
+  if(e.repeat||mode==='menu')return
+  e.preventDefault()
+  if(mode==='play'||$('#who')||!S.started||document.querySelector('.panel h2')?.textContent==='Opnieuw beginnen?')menu()
+  else play()
+  return
+ }
+ const k=control(e)
+ if(mode!=='play'){
+  if(e.target.closest?.('button,a'))return
+  if(k==='e'||e.key===' '||e.code==='Space'){
+   e.preventDefault()
+   if(!e.repeat){unlock();if(mode==='menu')play();else if(mode==='map')play();else if(!$('#who'))document.querySelector('.panel .row:last-child button.green:only-child')?.click()}
+  }
+  return
+ }
+ if(!k)return
+ e.preventDefault()
+ const id=keyId(e)
+ if(e.repeat||held.has(id))return
+ unlock();held.set(id,k)
+ if(k==='r'||k==='l'){tap.l=tap.r=0;tap[k]=.065}
+ if(k==='f')tap.f=.05
+ press(k)
+},true)
+window.addEventListener('keyup',e=>{
+ const id=keyId(e),k=held.get(id)
+ if(!k)return
+ held.delete(id)
+ if(!Array.from(held.values()).includes(k))keys[k]=false
+},true)
+window.addEventListener('blur',release)
+addEventListener('pointerdown',unlock,true)
 function npc(n,x,y,s=1){hero(x,y,s,-1,0,['#3751ad','#f98842','#37a265','#f15b9d','#faf1de'][n.i%5],n.hat,n.i===5?'#eee':n.i%3?'#522b28':'#b86123',n.i%4===2?'#bc744b':'#ffc48d',n.i===15||n.i===5)}
 function current(i){return tasks[i][S.stage[i]||0]||tasks[i].at(-1)}
 function jobs(){panel('Opdrachten',tasks.map((v,i)=>{if(i>=10&&!S.flags.Wolkendorp&&!S.quests[i])return ''
@@ -312,7 +356,7 @@ if(!S.hp){S.hp=S.max;if(S.diff)S.cp='Dorp';fall=true;msg('Oei, alle hartjes op!'
 if(fall)teleport(...flags[S.cp]);else{p.vx=-p.dir*270;p.vy=-310;p.stun=.16}
 p.inv=[2.5,1.6,1][S.diff]}
 function physics(dt){
-let dir=+!!keys.r-+!!keys.l,under=tile(floor(p.x/40),floor((p.y+1)/40))
+let dir=+!!(keys.r||tap.r>0)-+!!(keys.l||tap.l>0),under=tile(floor(p.x/40),floor((p.y+1)/40))
 p.inv-=dt;p.stun=(p.stun||0)-dt;p.buf-=dt;p.coy=p.on?.1:(p.coy||0)-dt
 if(dir)p.dir=dir
 if(p.stun<=0)p.vx+=(dir*250-p.vx)*min(1,dt*(under===17?2:32))
@@ -420,7 +464,7 @@ for(let i=mobs.length-1;i>=0;i--)if(mobs[i].remove)mobs.splice(i,1)}
 let cooldown=0
 function combat(dt){
 cooldown-=dt;let g=S.gun-5
-if(keys.f&&g>=0&&cooldown<=0){cooldown=[.45,.18,.35,1.1][g]
+if((keys.f||tap.f>0)&&g>=0&&cooldown<=0){tap.f=0;cooldown=[.45,.18,.35,1.1][g]
 if(g===3){fart();if(gases.length>=4)gases.shift();gases.push({x:p.x-30*p.dir,y:p.y-19,t:0,tick:0})}
 else{tone(790,135,.13,'triangle');shot(p.x,p.y-25,p.dir*[620,950,520][g],[-150,0,-160][g],['🪨','laser','🔥'][g],g===2?2:1,[680,0,850][g])}}
 for(let i=gases.length-1;i>=0;i--){let a=gases[i];a.t+=dt;a.r=min(95,20+a.t*72);a.tick-=dt;if(a.t>4.5){gases.splice(i,1);continue}
@@ -581,7 +625,7 @@ if(noteTime>0&&(noteTime-=dt)<=0)msg('',0)
 if(race>0&&(race-=dt)<=0){race=0;msg('Net te laat! Probeer het nog eens bij Lisa.')}
 for(let b of boats){let x=20*(b.a+b.b+(b.b-b.a)*sin(time*(b.a>400?1.8:.72)+b.a));b.dx=x-(b.x||x);b.x=x}
 for(let k in crumb){let t=crumb[k];crumb[k]-=dt;if(t>0&&crumb[k]<=0)crumb[k]=-.01;if(crumb[k]<-4)delete crumb[k]}
-physics(dt);collect();monsters(dt);if(mode!=='play')return;puppy(dt);combat(dt);context()
+physics(dt);collect();monsters(dt);if(mode!=='play')return;puppy(dt);combat(dt);context();for(const k in tap)tap[k]=max(0,tap[k]-dt)
 for(let i=fx.length-1;i>=0;i--){let a=fx[i];a.x+=a.vx*dt;a.y+=a.vy*dt;if(!a.t)a.vy+=380*dt;if((a.d-=dt)<0)fx.splice(i,1)}}
 let last=0
 function frame(now){let dt=min(.05,(now-last)/1000);last=now;T+=dt
